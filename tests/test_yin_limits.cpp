@@ -7,11 +7,12 @@
 // Copyright 2026 Timothy Place
 //
 // Every signal is synthetic and is made here from integers, sums and products alone, with no function
-// of the maths library but the square root, which every target rounds correctly, so each has the same
-// bits on every target; the pink noise is catenae's own generator's. A line that opens "[ measured ]" is
-// what this run counted: requirements/yin.sdoc gives each limit's figure over more signals, and a
-// count here is held to a range about this run's own. What takes many partials or many seconds of
-// signal runs on the hosted legs alone.
+// of the maths library but the square root, which every target rounds correctly, and the floor, which
+// is exact, so each has the same bits on every target; the pink noise is catenae's own generator's. A
+// line that opens "[ measured ]" is what this run counted: requirements/yin.sdoc gives each limit's
+// figure over more signals, and a count here is held to a range about this run's own. What takes many
+// partials or many seconds of signal runs on the hosted legs alone, and what it alone calls is compiled
+// there alone.
 
 #include <algorithm>
 #include <array>
@@ -57,7 +58,6 @@ namespace {
     constexpr std::size_t k_most = k_hop * sized(16, 4); ///< the most of the host's frames a result
 
     constexpr double k_two_pi = 6.283185307179586476925;
-    constexpr double k_ln2    = 0.693147180559945309417;
     constexpr double k_ln10   = 2.302585092994045684018;
 
     /// A count as `%u` prints it.
@@ -139,6 +139,7 @@ namespace {
             return static_cast<double>(catenae::xorshift32_next(m_word) >> 8U) * catenae::xorshift_unit;
         }
 
+#if !defined(CATENAE_TEST_EMULATED)
         /// Close to normal, of mean 0 and variance 1: twelve draws uniform inside (-1, 1), summed and
         /// halved, exact in a double.
         double normal() noexcept {
@@ -148,6 +149,7 @@ namespace {
             }
             return static_cast<double>(sum) * (catenae::xorshift_unit / 2.0);
         }
+#endif
 
       private:
         std::uint32_t m_word;
@@ -168,10 +170,12 @@ namespace {
             m_power += amplitude * amplitude / 2.0;
         }
 
+#if !defined(CATENAE_TEST_EMULATED)
         /// The sines' powers summed: the mean square of the sound over a long time.
         double power() const noexcept {
             return m_power;
         }
+#endif
 
         /// The next frames of the sum.
         void fill(span<double> out) noexcept {
@@ -702,6 +706,7 @@ namespace {
         double span_ln;
     };
 
+    constexpr double k_ln2            = 0.693147180559945309417;
     constexpr double k_ln_200_over_41 = 1.5847452998437288;
     static_assert(41.0 * exp_of(k_ln_200_over_41) > 199.999999 && 41.0 * exp_of(k_ln_200_over_41) < 200.000001,
                   "the logarithm of 200 / 41");
@@ -915,28 +920,38 @@ namespace {
         return cell;
     }
 
-    constexpr std::uint32_t k_weak_seed = 0x33E9F1A7U;
+    constexpr std::uint32_t k_weak_seed     = 0x33E9F1A7U;
+    constexpr std::uint32_t k_weak_low_seed = 0x33B5D0C3U; ///< the phases of the weak saws under 200 Hz
 
-    /// The weak saws of 200 to 800 Hz and of 800 to 2000 Hz at one rate, printed and held to the limit.
+    /// The weak saws of each band at one rate, printed and held to the limit. Those from 41 to 200 Hz
+    /// have phases from a sequence of their own.
     template <std::size_t Factor>
     void weak_saws_at(double rate) {
+        draws       drawn_low(k_weak_low_seed);
         draws       drawn(k_weak_seed);
+        const tally low   = weak_saws<Factor>(rate, k_bands[0], drawn_low);
         const tally below = weak_saws<Factor>(rate, k_bands[1], drawn);
         const tally above = weak_saws<Factor>(rate, k_bands[2], drawn);
         std::printf(
-            "[ measured ] a first partial 40 dB under a saw's, %.0f Hz by %u: from 200 to 800 Hz %u gross and %u "
-            "with no pitch of %u, the rest within %.2f cents; from 800 to 2000 Hz %u gross and %u with no pitch "
-            "of %u\n",
-            rate, shown(Factor), shown(below.gross), shown(below.none), shown(below.all()), below.worst,
-            shown(above.gross), shown(above.none), shown(above.all()));
+            "[ measured ] a first partial 40 dB under a saw's, %.0f Hz by %u: from 41 to 200 Hz %u gross and %u "
+            "with no pitch of %u, the rest within %.2f cents; from 200 to 800 Hz %u gross and %u with no pitch "
+            "of %u, the rest within %.2f cents; from 800 to 2000 Hz %u gross and %u with no pitch of %u\n",
+            rate, shown(Factor), shown(low.gross), shown(low.none), shown(low.all()), low.worst, shown(below.gross),
+            shown(below.none), shown(below.all()), below.worst, shown(above.gross), shown(above.none),
+            shown(above.all()));
+        EXPECT_EQ(low.all(), 240U) << rate;
+        EXPECT_EQ(low.right, low.all()) << rate;
+        EXPECT_LT(low.worst, 1.0) << rate;
         EXPECT_EQ(below.right, below.all()) << rate;
+        EXPECT_LT(below.worst, 1.0) << rate;
         EXPECT_EQ(above.none, 0U) << rate;
         EXPECT_GE(above.gross, 20U) << rate;
         EXPECT_LE(above.gross, 65U) << rate;
     }
 
     // A saw whose first partial is 40 dB under its place, at each of the nine rates. From 800 to 2000 Hz
-    // an eighth to a fifth of the results are gross, by rate; from 200 to 800 Hz none is.
+    // an eighth to a fifth of the results are gross, by rate; below 800 Hz none is, from 41 to 200 Hz
+    // or from 200 to 800 Hz, and each is read within a cent.
     // @relation(CTN-YIN-032, scope=function)
     TEST(yin_limits, AWeakFundamentalAbove800Hz) {
         weak_saws_at<2>(22050.0);
