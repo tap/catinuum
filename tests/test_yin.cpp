@@ -277,18 +277,30 @@ namespace {
     template <typename S>
     constexpr bool designer_takes_a_quotient_by_a_whole_lag() noexcept {
         constexpr yin_spec<S> spec{};
-        // Three epsilons from a whole lag is that lag, and five is the next one outward.
+        // Four epsilons from a whole lag is that lag, as three are, and five is the next one outward.
         return designs<S, 300>(spec.with_highest(pitch_near<S>(8, 0)), 8, 300)
                && designs<S, 300>(spec.with_highest(pitch_near<S>(8, 3)), 8, 300)
+               && designs<S, 300>(spec.with_highest(pitch_near<S>(8, 4)), 8, 300)
                && designs<S, 300>(spec.with_highest(pitch_near<S>(8, 5)), 7, 300)
                && designs<S, 300>(spec.with_highest(pitch_near<S>(8, -3)), 8, 300)
                && designs<S, 300>(spec.with_lowest(pitch_near<S>(16, 0)), 2, 16)
                && designs<S, 300>(spec.with_lowest(pitch_near<S>(16, -3)), 2, 16)
+               && designs<S, 300>(spec.with_lowest(pitch_near<S>(16, -4)), 2, 16)
                && designs<S, 300>(spec.with_lowest(pitch_near<S>(16, -5)), 2, 17)
                && designs<S, 300>(spec.with_lowest(pitch_near<S>(16, 3)), 2, 16)
-               // So the type's own lowest pitch is one it has, though three epsilons under it.
+               // So the type's own lowest pitch is one it has, though four epsilons under it.
                && designs<S, 256>(spec.with_lowest(pitch_near<S>(256, -3)), 2, 256)
+               && designs<S, 256>(spec.with_lowest(pitch_near<S>(256, -4)), 2, 256)
                && refuses<S, 256>(spec.with_lowest(pitch_near<S>(256, -5)), status::out_of_range);
+    }
+
+    /// Whether a pitch four epsilons over the one whose period is `frames`, a power of two, is a
+    /// highest pitch of that lag, and one four epsilons under it a lowest pitch of that lag.
+    template <typename S>
+    constexpr bool four_epsilons_are_the_lag(int frames) noexcept {
+        const auto lag = static_cast<std::uint32_t>(frames);
+        return designs<S, 300>(yin_spec<S>{}.with_highest(pitch_near<S>(frames, 4)), lag, 300)
+               && designs<S, 300>(yin_spec<S>{}.with_lowest(pitch_near<S>(frames, -4)), 2, lag);
     }
 
     /// Whether 1 / `Longest` is a lowest pitch the type of that `Longest` has, and a highest one that
@@ -317,6 +329,14 @@ namespace {
     static_assert(designer_takes_a_quotient_by_a_whole_lag<float>()
                       && designer_takes_a_quotient_by_a_whole_lag<double>(),
                   "four epsilons of a whole lag");
+    static_assert(four_epsilons_are_the_lag<float>(4) && four_epsilons_are_the_lag<float>(8)
+                      && four_epsilons_are_the_lag<float>(16) && four_epsilons_are_the_lag<float>(64)
+                      && four_epsilons_are_the_lag<float>(256),
+                  "four epsilons either way in float, at lags of 4 to 256");
+    static_assert(four_epsilons_are_the_lag<double>(4) && four_epsilons_are_the_lag<double>(8)
+                      && four_epsilons_are_the_lag<double>(16) && four_epsilons_are_the_lag<double>(64)
+                      && four_epsilons_are_the_lag<double>(256),
+                  "four epsilons either way in double, at lags of 4 to 256");
     static_assert(count_own_lowest<float, 20>(std::make_index_sequence<1000>{}) == 1000,
                   "1 / Longest in float, for every Longest from 20 to 1019");
     static_assert(count_own_lowest<double, 20>(std::make_index_sequence<1000>{}) == 1000,
@@ -343,6 +363,14 @@ namespace {
         EXPECT_TRUE((designs<real, 300>(spec.with_highest(at_run_time(pitch_near<real>(8, 5))), 7, 300)));
         EXPECT_TRUE((designs<real, 300>(spec.with_lowest(at_run_time(pitch_near<real>(16, -3))), 2, 16)));
         EXPECT_TRUE((designs<real, 300>(spec.with_lowest(at_run_time(pitch_near<real>(16, -5))), 2, 17)));
+        // Four epsilons either way are the whole lag still, at each power of two from 4 to 256.
+        for (int frames = 4; frames <= 256; frames *= 2) {
+            const auto lag = static_cast<std::uint32_t>(frames);
+            EXPECT_TRUE((designs<real, 300>(spec.with_highest(at_run_time(pitch_near<real>(frames, 4))), lag, 300)))
+                << frames;
+            EXPECT_TRUE((designs<real, 300>(spec.with_lowest(at_run_time(pitch_near<real>(frames, -4))), 2, lag)))
+                << frames;
+        }
         // Every whole lag of a type is a lowest pitch it has, and a highest: 1 / n rounds, and its
         // reciprocal is not n in every case.
         std::uint32_t kept = 0;
@@ -474,6 +502,7 @@ namespace {
         EXPECT_TRUE(designer_takes_the_lags<float>() && designer_takes_the_lags<double>());
         EXPECT_TRUE(designer_takes_a_quotient_by_a_whole_lag<float>()
                     && designer_takes_a_quotient_by_a_whole_lag<double>());
+        EXPECT_TRUE(four_epsilons_are_the_lag<float>(64) && four_epsilons_are_the_lag<double>(64));
         EXPECT_TRUE(designer_refuses_members<float>() && designer_refuses_members<double>());
         EXPECT_TRUE(designer_refuses_lags<float>() && designer_refuses_lags<double>());
     }
@@ -574,7 +603,9 @@ namespace {
 
     /// One result against the model's. The period is the model's bits. The aperiodicity is the
     /// model's 1 by its bits where there is no sound or the dip was under its floor, and elsewhere
-    /// within two epsilons of the model's, whose depth is by another expression.
+    /// within two epsilons of the model's, whose depth is by another expression. Two epsilons hide
+    /// the order of d''s own arithmetic wherever it moves a depth by a last place and no more: that
+    /// order is seen where it sets which lag is the minimum, over curves made for it, and in the pins.
     template <typename S>
     void is_the_models(const yin_result<S>& got, const model_result<S>& expect, seen& so_far, std::size_t index) {
         so_far.tally.add(expect);
@@ -603,8 +634,10 @@ namespace {
 
     /// Tones, notes and noise for a detector whose longest period is 40 frames: periods between
     /// lags and on them, one under 8 frames, whose reads take a lag below 0, ones about the longest
-    /// lag, where the walk stops, a period a hair under a lag and a half, where d's own minimum is a
-    /// lag past the dip, noise with no dip under any threshold, and silence between notes.
+    /// lag, a period a hair under a lag and a half, where d's own minimum is a lag past the dip,
+    /// noise with no dip under any threshold, and silence between notes. Where the walk stops at
+    /// the longest lag here, d's own minimum is less than a lag further and a walk that went on
+    /// would end at the same 32nd: the stop is held over made curves, further on.
     std::vector<counts> scenes() {
         std::vector<counts> out;
         for (const std::uint32_t tenths : {24U, 31U, 53U, 137U, 396U, 406U, 413U, 440U}) {
@@ -654,7 +687,6 @@ namespace {
         EXPECT_GT(tally.passed, 0U);   // a shorter minimum passed over
         EXPECT_GT(tally.bottomed, 0U); // a depth held at 0
         EXPECT_GT(tally.walked, 0U);
-        EXPECT_GT(tally.stopped, 0U);
         EXPECT_GT(tally.mirrored, 0U);
         EXPECT_GT(tally.shorter, 0U);
         EXPECT_GT(tally.longer, 0U);
@@ -865,17 +897,114 @@ namespace {
         EXPECT_GT(tally.no_dip, 500U);
         EXPECT_GT(tally.none, 100U);
         EXPECT_GT(tally.walked, 10U);
-        EXPECT_GT(tally.stopped, 0U);
         EXPECT_GT(tally.mirrored, 500U);
     }
 
+    /// A curve whose d' is one number at the lags `lag` - 1 and `lag`, exactly: `before` at each lag
+    /// short of the two and `at`, less than `before`, at the first of them, each times the count
+    /// that makes the second lag's value whole; and four times the sum to the first at every lag
+    /// after, where d' is above both. With S the sum to the first before that count, d' is
+    /// (`lag` - 1) `at` / S at both. Every value, every sum and every product of a value with its
+    /// lag is a whole number under 2^24, so exact in either format.
+    template <typename S>
+    std::vector<S> level_pair(std::uint32_t lag, std::uint32_t before, std::uint32_t at, std::size_t lags) {
+        const std::uint32_t sum   = (lag - 2) * before + at;
+        const std::uint32_t scale = lag * sum - (lag - 1) * at;
+        std::vector<S>      d(lags + 1);
+        for (std::size_t k = 1; k <= lags; ++k) {
+            std::uint32_t value = 4 * sum * scale;
+            if (k + 1 < lag) {
+                value = before * scale;
+            }
+            else if (k + 1 == lag) {
+                value = at * scale;
+            }
+            else if (k == lag) {
+                value = (lag - 1) * at * sum;
+            }
+            d[k] = static_cast<S>(value);
+        }
+        return d;
+    }
+
+    /// What the curves of two lags with one d' showed.
+    struct level_pairs {
+        std::size_t curves  = 0;
+        std::size_t unequal = 0; ///< the product taken first did not give one number at the two lags
+        std::size_t lower   = 0; ///< the quotient times the lag was less at the first lag than at the second
+        std::size_t higher  = 0; ///< and greater
+    };
+
+    /// d' at the two lags of a curve of `level_pair` in the requirement's order, the quotient and
+    /// then the product, and with the product taken first, which rounds the one number once.
+    template <typename S>
+    void orders_of(const std::vector<S>& d, std::uint32_t lag, level_pairs& found) {
+        S sum{};
+        for (std::uint32_t k = 1; k < lag; ++k) {
+            sum += d[k];
+        }
+        const S first  = d[lag - 1] / sum * static_cast<S>(lag - 1);
+        const S second = d[lag] / (sum + d[lag]) * static_cast<S>(lag);
+        ++found.curves;
+        found.unequal += bits_of(d[lag - 1] * static_cast<S>(lag - 1) / sum)
+                                 != bits_of(d[lag] * static_cast<S>(lag) / (sum + d[lag]))
+                             ? 1U
+                             : 0U;
+        found.lower += first < second ? 1U : 0U;
+        found.higher += first > second ? 1U : 0U;
+    }
+
+    // d' is d over the running sum, and that quotient times the lag, in that order. The curves are
+    // made, and searched in the kernel, since no input is known to give two lags one d'. At two
+    // lags next to each other d' is one number exactly, under the d' before them and the d' after.
+    // Were the product taken first, each lag's d' would be that number rounded once, the two equal
+    // and the second lag the minimum. The quotient rounds by itself at each lag, so the two can
+    // differ in a last place: where the first is the lower, the first lag is the minimum, with a
+    // depth of its own that is nowhere near the second's. Each result is the model's, which takes
+    // the requirement's order.
+    // @relation(CTN-YIN-005, scope=function)
+    TYPED_TEST(yin_promises, DPrimeIsTheQuotientTimesTheLag) {
+        using real                     = TypeParam;
+        constexpr std::size_t    lags  = 33;
+        const real               floor = real{128} * real{48} * std::numeric_limits<real>::min();
+        const model_design<real> design{2, 20, as<real>(0.9)};
+        level_pairs              found;
+        seen                     so_far;
+        for (std::uint32_t lag = 3; lag <= 12; ++lag) {
+            for (std::uint32_t before = 2; before <= 9; ++before) {
+                for (std::uint32_t at = 1; at < before; ++at) {
+                    const std::vector<real> d = level_pair<real>(lag, before, at, lags);
+                    orders_of(d, lag, found);
+                    const auto expect = yin_support::model_search(d, real{0}, 48, design);
+                    const auto got    = catinuum::detail::yin_search<real, lags>(d.data(), floor, design.shortest,
+                                                                                 design.longest, design.threshold);
+                    if (!expect.story.near) {
+                        is_the_models(yin_result<real>{got.period, got.aperiodicity}, expect, so_far, found.curves);
+                    }
+                }
+            }
+        }
+        std::printf("[ measured ] yin, %s: of %llu curves with one d' at two lags, the quotient times the lag is the "
+                    "lower at the first lag in %llu and the higher in %llu\n",
+                    sizeof(real) == 4 ? "float" : "double", static_cast<unsigned long long>(found.curves),
+                    static_cast<unsigned long long>(found.lower), static_cast<unsigned long long>(found.higher));
+        EXPECT_EQ(found.curves, 360U);
+        EXPECT_EQ(found.unequal, 0U);
+        EXPECT_GT(found.lower, 20U);
+        EXPECT_GT(found.higher, 20U);
+        EXPECT_GT(so_far.tally.results, 340U);
+        EXPECT_GT(so_far.tally.taken, 200U);
+    }
+
     /// A curve for the place alone: level but for its last bits, so that rounding sets which read is
-    /// lower and two reads can be equal; or one that only rises, faster with the lag, where the
-    /// halvings run to the shorter lag and the last parabola's lowest point lies past its reads.
+    /// lower and two reads can be equal; one that only rises, faster with the lag, where the
+    /// halvings run to the shorter lag and the last parabola's lowest point lies past its reads; or
+    /// one that only falls, by 10 a lag, where the walk meets the longest lag with d less at every
+    /// lag after it.
     template <typename S>
     std::vector<S> level_curve(std::uint32_t& word, std::uint32_t run, std::size_t lags) {
         std::vector<S>      d(lags + 1);
-        const std::uint32_t kind = run % 5;
+        const std::uint32_t kind = run % 6;
         const S             base = static_cast<S>(1000003 + catenae::xorshift32_next(word) % 7000000);
         for (std::size_t k = 1; k <= lags; ++k) {
             const auto draw = static_cast<S>(catenae::xorshift32_next(word) % 3);
@@ -892,8 +1021,11 @@ namespace {
             else if (kind == 3) {
                 d[k] = base * (S{1} + lag * std::numeric_limits<S>::epsilon());
             }
-            else {
+            else if (kind == 4) {
                 d[k] = lag * lag * lag + draw;
+            }
+            else {
+                d[k] = base - S{10} * lag;
             }
         }
         return d;
@@ -901,9 +1033,11 @@ namespace {
 
     // The place from a lag, reached in the kernel: the search hands it only dips, and no dip is
     // known whose reads either side are equal, whose last three reads do not bend upward, or whose
-    // last parabola's lowest point is more than a 64th of a lag off. Over level curves and rising
-    // ones each happens, and the place is the model's bits: to the shorter lag where the two reads
-    // are equal, the middle read's place where the three do not bend upward, and held at a 64th.
+    // last parabola's lowest point is more than a 64th of a lag off. Over level curves, rising ones
+    // and falling ones each happens, and the place is the model's bits: to the shorter lag where
+    // the two reads are equal, the middle read's place where the three do not bend upward, held at
+    // a 64th, and from the longest lag where the curve falls past it, a lag and more short of
+    // where a walk that went on would stand.
     // @relation(CTN-YIN-006, scope=function)
     TYPED_TEST(yin_promises, ThePlaceIsTheModelsWhereReadsAreEqualOrDoNotBend) {
         using real                      = TypeParam;
@@ -912,7 +1046,7 @@ namespace {
         std::uint32_t           word    = 99;
         model_tally             tally;
         std::size_t             wrong = 0;
-        for (std::uint32_t run = 0; run < 5000; ++run) {
+        for (std::uint32_t run = 0; run < 6000; ++run) {
             const std::vector<real> d   = level_curve<real>(word, run, lags);
             const std::uint32_t     dip = 2 + catenae::xorshift32_next(word) % 30;
             model_result<real>      expect{real{0}, real{0}, {}};
@@ -929,7 +1063,51 @@ namespace {
         EXPECT_GT(tally.shorter, 1000U);
         EXPECT_GT(tally.longer, 1000U);
         EXPECT_GT(tally.walked, 100U);
+        EXPECT_GT(tally.stopped, 900U); // every curve that falls
         EXPECT_GT(tally.mirrored, 100U);
+    }
+
+    /// A curve of 40 lags that is 4096 to lag 7, steps down to 256 at lag 8 and falls from there by
+    /// 2 a lag to lag 35, and is 4096 again after it.
+    template <typename S>
+    std::array<S, 41> stepped_down() {
+        std::array<S, 41> d;
+        d.fill(S{4096});
+        d[0] = S{0};
+        for (std::size_t k = 8; k <= 35; ++k) {
+            d[k] = static_cast<S>(256 - 2 * (static_cast<int>(k) - 8));
+        }
+        return d;
+    }
+
+    // The walk stops at the design's longest lag. The curve is made, and searched in the kernel, so
+    // that the place can be worked by hand. d' is 1 to lag 7, 2048/28928 at lag 8 and 2286/29182 at
+    // lag 9, above it: a dip at lag 8 whose depth is held at 0, under any threshold, while d goes on
+    // falling to lag 35. With the longest lag at 16 to 24 every read of the place is of the falling
+    // line alone, so each of the five halvings moves to the longer lag and the place ends within a
+    // 64th of a lag of 31/32 past the longest lag; a walk that went on would end a lag or more past
+    // that. Each is the model's, too.
+    // @relation(CTN-YIN-006, scope=function)
+    TYPED_TEST(yin_promises, StopsItsWalkAtTheDesignsLongestLag) {
+        using real                   = TypeParam;
+        const std::array<real, 41> d = stepped_down<real>();
+        const std::vector<real>    curve(d.begin(), d.end());
+        seen                       so_far;
+        for (std::uint32_t longest = 16; longest <= 24; ++longest) {
+            // The floor of a window of 48 frames whose sum of squares is 0, as the model makes it.
+            const real floor = real{128} * real{48} * std::numeric_limits<real>::min();
+            const auto got   = catinuum::detail::yin_search<real, 40>(d.data(), floor, 2, longest, as<real>(0.1));
+            const auto expect =
+                yin_support::model_search(curve, real{0}, 48, model_design<real>{2, longest, as<real>(0.1)});
+            const auto past = static_cast<double>(got.period) - static_cast<double>(longest);
+            EXPECT_GT(past, 30.5 / 32.0 - 1e-6) << "the longest lag " << longest;
+            EXPECT_LT(past, 31.5 / 32.0 + 1e-6) << "the longest lag " << longest;
+            EXPECT_EQ(bits_of(got.aperiodicity), bits_of(real{0}));
+            is_the_models(yin_result<real>{got.period, got.aperiodicity}, expect, so_far, longest);
+        }
+        EXPECT_EQ(so_far.tally.stopped, 9U);
+        EXPECT_EQ(so_far.tally.walked, 9U);
+        EXPECT_EQ(so_far.tally.bottomed, 9U);
     }
 
 #if !defined(CATENAE_TEST_EMULATED)
@@ -939,10 +1117,12 @@ namespace {
         return 1200.0 / 0.6931471805599453 * (a - b) / b;
     }
 
-    // The usual detector in float beside the one in double, over the same samples: tones clean and
-    // under noise 30 dB down. They never part on whether there is a pitch, and their periods and
-    // aperiodicities lie within what the design measured of its own tones, 0.013 cents and 6.9e-7,
-    // with a margin.
+    // The usual detector in float beside the one in double, over the same samples, given to the
+    // detector itself: tones clean and under noise 30 dB down. They never part on whether there is a
+    // pitch. Their periods lie within 0.0002 cents of each other and their aperiodicities within
+    // 4.66e-9, the same on every target since no sample here is made by the maths library, and each
+    // bound is ten times that. The 0.013 cents the requirement quotes is of other sounds, in noise
+    // and gliding and behind the chain.
     // @relation(CTN-YIN-006, scope=function)
     TEST(yin_formats, FloatReadsWhatDoubleReads) {
         const usual<float>  single  = made<usual<float>>(usual_spec<float>());
@@ -972,12 +1152,12 @@ namespace {
         }
         std::printf(
             "[ measured ] yin, float against double over 24 tones: %llu results with a pitch, the period within "
-            "%.4f cents (the design: 0.013), the aperiodicity within %.2e (the design: 6.9e-7)\n",
+            "%.5f cents, the aperiodicity within %.2e\n",
             static_cast<unsigned long long>(pitched), cents, depth);
         EXPECT_EQ(parted, 0U);
         EXPECT_GT(pitched, 90U);
-        EXPECT_LT(cents, 0.013);
-        EXPECT_LT(depth, 6.9e-7);
+        EXPECT_LT(cents, 0.002);
+        EXPECT_LT(depth, 5e-8);
     }
 #endif
 
@@ -1297,10 +1477,8 @@ namespace {
         const small<real> detector =
             made<small<real>>(yin_spec<real>{}.with_lowest(as<real>(0.05)).with_highest(as<real>(0.1)));
         const outside_lags found = reads_about(detector, 10, 20);
-        std::printf(
-            "[ measured ] yin, lags 10 to 20: tones read from %.2f frames to %.2f (the design: a sine from 9.52 "
-            "and to 20.50)\n",
-            10.0 + found.below, 20.0 + found.above);
+        std::printf("[ measured ] yin, lags 10 to 20: tones read from %.2f frames to %.2f\n", 10.0 + found.below,
+                    20.0 + found.above);
         EXPECT_LT(found.below, -0.25);
         EXPECT_GT(found.below, -1.0);
         EXPECT_GT(found.above, 0.25);
@@ -1450,7 +1628,7 @@ namespace {
         const heard found = hears_one_bad_sample<usual<float>>(120);
         std::printf(
             "[ measured ] yin, one NaN at each place in a hop: the last result it takes ends %llu frames after it, "
-            "the first right one %llu to %llu (the design: at most 668, and 669 to 788)\n",
+            "the first right one %llu to %llu\n",
             static_cast<unsigned long long>(found.last_taken), static_cast<unsigned long long>(found.first_right),
             static_cast<unsigned long long>(found.latest_right));
         EXPECT_EQ(found.wrong, 0U);
@@ -1615,7 +1793,7 @@ namespace {
         const chain_run          hop  = run_chain<4>(in, 480);
         std::printf(
             "[ measured ] yin by 4, four seconds: %u results and %u gone before a call of 512 frames returned, %u "
-            "in calls of 480 (the design: 25 of 400, and none)\n",
+            "in calls of 480\n",
             wide.ready, wide.lost, hop.lost);
         EXPECT_EQ(wide.ready, 400U);
         EXPECT_EQ(wide.lost, 25U);
@@ -1691,6 +1869,47 @@ namespace {
     TYPED_TEST(yin_promises, EachChannelIsADetectorOfItsOwn) {
         channels_are_their_own<TypeParam, 40, 8, 48>(three_channels<TypeParam>(400, 61), yin_spec<TypeParam>{});
         channels_are_their_own<TypeParam, 7, 5, 15>(three_channels<TypeParam>(200, 17), yin_spec<TypeParam>{});
+    }
+
+    /// A detector of two channels beside two of one channel, each given one of the channels: every
+    /// result of each channel is its own detector's, by its bits. Returns each channel's last result.
+    template <typename S>
+    std::array<yin_result<S>, 2> two_beside_one(const std::vector<S>& left, const std::vector<S>& right) {
+        using two = yin<S, 2, 40, 8, 48>;
+        rig<two>                            together(made<two>(yin_spec<S>{}));
+        const std::array<std::vector<S>, 2> channels{left, right};
+        const auto                          got = together.results(yin_support::interleaved<S>({left, right}));
+        EXPECT_EQ(got.size(), 13U);
+        for (std::size_t c = 0; c < 2; ++c) {
+            rig<small<S>> alone(made<small<S>>(yin_spec<S>{}));
+            const auto    expect = alone.results(channels[c]);
+            EXPECT_EQ(expect.size(), got.size());
+            for (std::size_t i = 0; i < got.size() && i < expect.size(); ++i) {
+                EXPECT_TRUE(same_bytes(got[i][c], expect[i][0])) << "channel " << c << ", result " << i;
+            }
+        }
+        return got.empty() ? std::array<yin_result<S>, 2>{} : got.back();
+    }
+
+    // Two channels on opposite sides of the floor, which is of a channel's own sum of squares: a
+    // ripple a few last bits deep under a constant of 1/4, which is read, beside the same ripple
+    // under 0.49, whose sums are under their floor, each way round; and a tone beside the ripple
+    // that has no pitch. A floor taken from the other channel's squares gives the ripple under 0.49
+    // a pitch, or takes the other's away.
+    // @relation(CTN-YIN-012, scope=function)
+    TYPED_TEST(yin_promises, AChannelsFloorIsOfItsOwnSquares) {
+        using real                    = TypeParam;
+        const std::vector<real> read  = rippled(as<real>(0.25), 104);
+        const std::vector<real> under = rippled(as<real>(0.49), 104);
+        const std::vector<real> tone  = samples<real>(wave(step_of(137, 10), 104, 2));
+        for (const std::vector<real>& heard : {read, tone}) {
+            const auto one_way = two_beside_one(heard, under);
+            EXPECT_GT(one_way[0].period, real{5});
+            EXPECT_TRUE(is_none(one_way[1]));
+            const auto other_way = two_beside_one(under, heard);
+            EXPECT_TRUE(is_none(other_way[0]));
+            EXPECT_GT(other_way[1].period, real{5});
+        }
     }
 
 #if !defined(CATENAE_TEST_EMULATED)
@@ -1897,8 +2116,8 @@ namespace {
             }
         }
         std::printf(
-            "[ measured ] yin's rows: a row's sum within %.5Le of 1 before it is divided (the design: 1.63e-4); a "
-            "weight within %.1Le of the formula's\n",
+            "[ measured ] yin's rows: a row's sum within %.5Le of 1 before it is divided; a weight within %.1Le of "
+            "the formula's\n",
             furthest, off);
         EXPECT_LE(furthest, 1.63e-4L);
         EXPECT_GT(furthest, 1.5e-4L);
