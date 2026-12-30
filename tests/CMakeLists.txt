@@ -4,13 +4,19 @@
 # cmake/catenae_testing.cmake: hosted, an image's tests are registered one by one; on the
 # bare-metal legs each image is one CTest test judged on what it prints.
 
-# The pitch detector, YIN: the generic checks of an analyzer, its promises, the detector against a
-# model written again in double, and the limits its design measured. An image of its own, as each
-# stage's is.
+# The pitch detector, YIN, an image of its own, as each stage's is: the generic checks of an
+# analyzer, its promises and its pins, the detector against a model written again in double
+# (test_yin.cpp); what it reads of steady and moving tones behind the chain, and its range and
+# levels (test_yin_accuracy.cpp); and the limits its design measured, of signals
+# (test_yin_limits.cpp), of notes that change and end (test_yin_limits_notes.cpp) and of rooms
+# (test_yin_limits_rooms.cpp).
 catenae_add_test_image(catinuum_tests_yin
     SOURCES
         test_yin.cpp
-        test_yin_limits.cpp)
+        test_yin_accuracy.cpp
+        test_yin_limits.cpp
+        test_yin_limits_notes.cpp
+        test_yin_limits_rooms.cpp)
 target_link_libraries(catinuum_tests_yin PRIVATE catinuum)
 
 # What must not compile: every source of compile_fail/, the detector's cases yin_*.cpp, each with
