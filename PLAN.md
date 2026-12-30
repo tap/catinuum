@@ -99,7 +99,9 @@ not met yet: the detector has no transform.
 and `namespace.h`; `catinuum/catinuum.h` includes every public header. It is headers alone, the
 detector's designer being a constant expression, so the target `catinuum` is an interface library
 until a source is compiled. `requirements/` holds the StrictDoc documents (`yin.sdoc`, CTN-YIN-).
-`tests/` is the battery: one image, `catinuum_tests_yin` (`test_yin.cpp`, `test_yin_limits.cpp`),
+`tests/` is the battery: one image, `catinuum_tests_yin` (`test_yin.cpp`, the promises, over
+`yin_support.h` and its pins in `support/yin_fingerprints.h`; `test_yin_accuracy.cpp`; and the limits,
+`test_yin_limits.cpp`, `test_yin_limits_notes.cpp` and `test_yin_limits_rooms.cpp`),
 the compile-fail cases (`tests/compile_fail/yin_*.cpp`), the link cases (`tests/link/`, over the
 fixture of `tests/fixtures/`) and, on the Cortex-M legs, the link gate over a `float` detector's
 image. `docs/design/yin.md` is the detector's design, with its sketch (`docs/sketches/yin/`,

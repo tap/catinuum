@@ -269,7 +269,7 @@ class yin {
 
     using real = detail::yin_real_t<S>;
 
-    static constexpr std::size_t k_channels = Ch >= 1 ? Ch : 1;   ///< the channels, or a stand-in for none
+    static constexpr std::size_t k_channels = Ch >= 1 ? Ch : 1;   ///< the port's channels, or a stand-in for none
     static constexpr std::size_t k_hop      = Hop >= 1 ? Hop : 1; ///< the hop, or a stand-in for one refused
     static constexpr std::size_t k_hops     = Window / k_hop;     ///< the window's hops
     static constexpr std::size_t k_lags     = Longest + detail::k_yin_lags_past;              ///< the last lag summed
@@ -287,7 +287,7 @@ class yin {
     static constexpr real k_lost = real{128} * std::numeric_limits<real>::min() * static_cast<real>(Window);
 
   public:
-    using input_port  = catenae::port<real, Ch>;          ///< what it reads
+    using input_port  = catenae::port<real, k_channels>;  ///< what it reads
     using result_type = std::array<yin_result<real>, Ch>; ///< each channel's pitch
     using design_type = yin_design<real, Longest>;        ///< the lags searched and the threshold
     using spec_type   = yin_spec<real>;                   ///< what its designer is asked for
