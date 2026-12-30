@@ -513,14 +513,43 @@ namespace {
             EXPECT_EQ(row.then.none + row.then.gross, 0U);
             EXPECT_LT(row.then.worst, 2.5);
             EXPECT_GT(late, 10.0); // the pitch at the result's own end is another, so the instant is a claim
+            // The chain's delay is a quarter of a cent at this glide, under the worst result's margin, and
+            // moves every result one way: the mean is 0.10 cents at most, and 0.17 to 0.36 for an instant
+            // without the delay.
+            EXPECT_LT(std::fabs(row.signed_sum / pitched), 0.15);
         }
+    }
+
+    /// The frames the chain by `Factor` delays what the detector hears, at the detector's rate.
+    template <std::size_t Factor>
+    catenae::stage_latency delay_by() {
+        const auto chain = chain_by<Factor>(detector_of<usual>(k_highest));
+        return chain.template latency_before<usual>();
+    }
+
+    /// The chain's delay by `Factor` against the `frames` it is, to a hundredth of a frame, and how far it
+    /// departs from that, 1.83 to 1.90 frames.
+    template <std::size_t Factor>
+    void check_delay(double frames) {
+        const catenae::stage_latency delay = delay_by<Factor>();
+        std::printf("[ measured ] the chain by %lu delays what the detector hears %.4f of its frames, within %.2f\n",
+                    count(Factor), static_cast<double>(delay.nominal), static_cast<double>(delay.deviation));
+        EXPECT_NEAR(static_cast<double>(delay.nominal), frames, 0.01) << "by " << Factor;
+        EXPECT_LT(static_cast<double>(delay.deviation), 1.95) << "by " << Factor;
     }
 
     // A sine, a saw and a pulse of 15 partials gliding at 1 octave a second from 80 to 1280 Hz and back,
     // four draws of the phases each: every result within 2.5 cents of the pitch at the instant it
-    // describes. A board hears a sine glide from 320 to 640 Hz, once.
+    // describes, and a glide's results within 0.15 cents of it on their mean, which holds the chain's
+    // delay in the instant. That delay is 2.17, 2.40, 2.56, 2.77 and 2.83 of the detector's frames by 2,
+    // 3, 4, 8 and 16. A board hears a sine glide from 320 to 640 Hz, once.
     // @relation(CTN-YIN-015, scope=function)
     TEST(yin_accuracy, AResultIsOfTheInstantHalfAWindowAndHalfAPeriodBack) {
+        check_delay<2>(2.17);
+        check_delay<3>(2.40);
+        check_delay<4>(2.56);
+        check_delay<8>(2.77);
+        check_delay<16>(2.83);
         draws rng(15);
         if (k_emulated) {
             check_glides(wave::sine, {glide{320.0, 1.0}}, 100, 1, rng);
@@ -745,36 +774,46 @@ namespace {
         return all;
     }
 
-    // A sine or a saw at 39, 36, 30 or 20 Hz behind the chain by 4 at 48 kHz, under the 40 Hz the type goes
-    // down to: no result has a pitch, and the aperiodicity is 1.000 in phase; with a saw's phases drawn one
-    // window's is 0.980, a dip of d' that is no dip under the threshold. At 41 Hz, inside the range, the
-    // same tones read their pitch. A board hears 39 and 20 Hz, in phase.
+    constexpr double k_lowest = 12000.0 / static_cast<double>(k_longest); ///< the type's lowest pitch, 40 Hz
+
+    /// The tones under the lowest pitch, hertz: the first has a period of one lag more than the longest,
+    /// 39.87 Hz. A board hears that one and the last.
+    std::vector<double> low_tones() {
+        const double past = 12000.0 / static_cast<double>(k_longest + 1);
+        if (k_emulated) {
+            return {past, 20.0};
+        }
+        return {past, 39.0, 36.0, 30.0, 20.0};
+    }
+
+    // A sine or a saw behind the chain by 4 at 48 kHz, under the 40 Hz the type goes down to, at 39, 36, 30
+    // or 20 Hz or at the pitch whose period is 301 of the detector's frames, one lag past the longest: no
+    // result has a pitch, and the aperiodicity is 1.000 in phase; with a saw's phases drawn one window's
+    // is 0.980, a dip of d' that is no dip under the threshold. At 40 Hz itself, a period of the longest
+    // lag, the same tones read their pitch. A board hears the tone of 301 frames and 20 Hz, in phase.
     // @relation(CTN-YIN-036, scope=function)
     TEST(yin_accuracy, AToneBelowTheLowestHasNoPitch) {
         for (const wave kind : {wave::sine, wave::saw}) {
-            for (const double hz : {39.0, 36.0, 30.0, 20.0}) {
-                if (k_emulated && hz < 39.0 && hz > 20.0) {
-                    continue;
-                }
+            for (const double hz : low_tones()) {
                 const low_tone plain = hear_low(kind, hz, false);
-                std::printf("[ measured ] a %s at %.0f Hz behind the chain, in phase: %lu of %lu results with a pitch, "
+                std::printf("[ measured ] a %s at %.2f Hz behind the chain, in phase: %lu of %lu results with a pitch, "
                             "the least aperiodicity %.3f\n",
                             name_of(kind), hz, count(plain.pitched), count(plain.results), plain.least);
                 EXPECT_EQ(plain.pitched, 0U) << name_of(kind) << " at " << hz;
                 EXPECT_GT(plain.least, 0.9995) << name_of(kind) << " at " << hz;
                 if (!k_emulated) {
                     const low_tone drawn = hear_low(kind, hz, true);
-                    std::printf("[ measured ] a %s at %.0f Hz behind the chain, its phases drawn: %lu of %lu results "
+                    std::printf("[ measured ] a %s at %.2f Hz behind the chain, its phases drawn: %lu of %lu results "
                                 "with a pitch, the least aperiodicity %.3f\n",
                                 name_of(kind), hz, count(drawn.pitched), count(drawn.results), drawn.least);
                     EXPECT_EQ(drawn.pitched, 0U) << name_of(kind) << " at " << hz;
                     EXPECT_GT(drawn.least, 0.95) << name_of(kind) << " at " << hz;
                 }
             }
-            const low_tone inside = hear_low(kind, 41.0, false);
-            std::printf("[ measured ] a %s at 41 Hz behind the chain: %lu of %lu results with a pitch, within %.2f "
-                        "cents\n",
-                        name_of(kind), count(inside.pitched), count(inside.results), inside.worst);
+            const low_tone inside = hear_low(kind, k_lowest, false);
+            std::printf("[ measured ] a %s at %.2f Hz behind the chain, the lowest pitch: %lu of %lu results with a "
+                        "pitch, within %.2f cents\n",
+                        name_of(kind), k_lowest, count(inside.pitched), count(inside.results), inside.worst);
             EXPECT_EQ(inside.pitched, inside.results);
             EXPECT_LT(inside.worst, 1.0);
         }
