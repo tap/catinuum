@@ -301,20 +301,35 @@ namespace {
     };
 
     /// What one change read wrong: a pitch over 50 cents from both notes, sorted as the common
-    /// fundamental's (within 50 cents of it), one between the two notes, or another.
+    /// fundamental's (within 50 cents of it), one between the two notes, or another. Another that is
+    /// over 6 ms after the change is late, and a late one that is not within 50 cents of an octave
+    /// under the new note is a stray.
     struct change {
         bool   wrong         = false;
         bool   shared        = false;
         bool   between       = false;
         bool   other         = false;
-        bool   other_late    = false; ///< another, over 6 ms after the change
-        double shared_until  = 0.0;   ///< the age of the last of each kind, in ms after the change
+        bool   other_late    = false;
+        bool   other_stray   = false;
+        double shared_until  = 0.0; ///< the age of the last of each kind, in ms after the change
         double between_until = 0.0;
         double other_until   = 0.0;
+        double late_from     = 1e9;  ///< the age of the first late one
         float  shallowest    = 0.0F; ///< the greatest aperiodicity a wrong pitch had
 
-        /// Takes the result `r`, which ended `age` ms after the change.
-        void take(const notes& of, double age, const yin_result<float>& r) noexcept {
+        /// Takes another pitch, of `period` frames, `age` ms after the change to the note `now`.
+        void take_other(double now, double age, double period) noexcept {
+            other       = true;
+            other_until = std::max(other_until, age);
+            if (age > 6.0) {
+                other_late  = true;
+                other_stray = other_stray || std::fabs(cents_from(period, 12000.0, now / 2.0)) > 50.0;
+                late_from   = std::min(late_from, age);
+            }
+        }
+
+        /// Takes the result `r`, which ended `age` ms after the change to the note `now`.
+        void take(const notes& of, double now, double age, const yin_result<float>& r) noexcept {
             if (!(r.period > 0.0F)) {
                 return;
             }
@@ -337,9 +352,7 @@ namespace {
                 between_until = std::max(between_until, age);
             }
             if (!common && !inside) {
-                other       = true;
-                other_late  = other_late || age > 6.0;
-                other_until = std::max(other_until, age);
+                take_other(now, age, period);
             }
         }
     };
@@ -352,9 +365,11 @@ namespace {
         int    between       = 0;
         int    other         = 0;
         int    other_late    = 0;
+        int    other_stray   = 0;
         double shared_until  = 0.0;
         double between_until = 0.0;
         double other_until   = 0.0;
+        double late_from     = 1e9;
         float  shallowest    = 0.0F;
 
         void add(const change& one) noexcept {
@@ -364,9 +379,11 @@ namespace {
             between += one.between ? 1 : 0;
             other += one.other ? 1 : 0;
             other_late += one.other_late ? 1 : 0;
+            other_stray += one.other_stray ? 1 : 0;
             shared_until  = std::max(shared_until, one.shared_until);
             between_until = std::max(between_until, one.between_until);
             other_until   = std::max(other_until, one.other_until);
+            late_from     = std::min(late_from, one.late_from);
             shallowest    = std::max(shallowest, one.shallowest);
         }
     };
@@ -397,16 +414,20 @@ namespace {
                 [&](std::size_t h, const yin_result<float>& r) {
                     const std::size_t end = (h + 1) * call;
                     if (end > on) {
-                        one.take(of, static_cast<double>(end - on) / 48.0, r);
+                        one.take(of, after, static_cast<double>(end - on) / 48.0, r);
                     }
                 });
             all.add(one);
         }
         std::printf("[ measured ] a saw between %.0f Hz and a %s below, %d changes: a wrong pitch in %d; the common "
                     "fundamental in %d, to %.1f ms; one between in %d, to %.1f ms; another in %d, to %.1f ms, %d of "
-                    "them later than 6 ms; the greatest aperiodicity %.4f\n",
+                    "them later than 6 ms",
                     upper, interval, all.count, all.wrong, all.shared, all.shared_until, all.between, all.between_until,
-                    all.other, all.other_until, all.other_late, static_cast<double>(all.shallowest));
+                    all.other, all.other_until, all.other_late);
+        if (all.other_late > 0) {
+            std::printf(", from %.1f ms, all but %d an octave under the new note", all.late_from, all.other_stray);
+        }
+        std::printf("; the greatest aperiodicity %.4f\n", static_cast<double>(all.shallowest));
         return all;
     }
 
@@ -469,9 +490,10 @@ namespace {
 #if !defined(CATENAE_TEST_EMULATED)
 
     // A major sixth under 1320 Hz and under 1000 Hz reads a pitch that is neither note, nor their common
-    // fundamental, nor between them at some 1 change in 15, in the 6 ms after it and, once in 240, an
-    // octave under the new note while the window still holds both. Where both notes are under 440 Hz a
-    // row of 240 has a few such changes at most, each within 6 ms.
+    // fundamental, nor between them at some 1 change in 15, in the 6 ms after it. Once in 240 it reads
+    // one later, an octave under the new note as the last of the old one leaves the window, 29 ms after
+    // the change: a row has at most a few of these, and no late pitch of any other kind. Where both
+    // notes are under 440 Hz a row of 240 has a few such changes at most, each within 6 ms.
     // @relation(CTN-YIN-025, scope=function)
     TEST(yin_limits_notes, AChangeOfNoteCanReadAnotherPitch) {
         const changes high = change_notes("major sixth", 1320.0, 5.0 / 3.0, 5, 240, 7);
@@ -479,6 +501,8 @@ namespace {
         const changes mid = change_notes("major sixth", 1000.0, 5.0 / 3.0, 5, 240, 7);
         EXPECT_TRUE(within(mid.other, 5, 34)) << mid.other;
         EXPECT_LE(high.other_late + mid.other_late, 3);
+        EXPECT_EQ(high.other_stray + mid.other_stray, 0);
+        EXPECT_GT(std::min(high.late_from, mid.late_from), 24.0);
         EXPECT_LT(std::max(high.other_until, mid.other_until), 31.0);
         EXPECT_LT(std::max(high.shallowest, mid.shallowest), k_threshold);
         const std::array<changes, 3> low{change_notes("major third", 330.0, 5.0 / 4.0, 5, 240, 7),
