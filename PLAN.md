@@ -42,8 +42,8 @@ P6. What he changes is changed here.
 | O9 | Its battery built with the test support catenae offers, public and provisional (E17). | `tests/CMakeLists.txt`. |
 | O10 | After its seed, `main` is reached by pull request (E32). | Everything after the seed (P5) by pull request. |
 
-Four things this pull request chose that catedyn's way does not settle. They are not the
-maintainer's choices, and each stands until he says otherwise:
+Six things this pull request chose that catedyn's way and the design do not settle. They are not
+the maintainer's choices, and each stands until he says otherwise:
 
 - **The design's second pull request is split in two.** The design's section 12 has the detector's
   header, requirements, battery, ratchet and probe set in one pull request. Here the ratchet's rows
@@ -63,6 +63,21 @@ maintainer's choices, and each stands until he says otherwise:
   StrictDoc's export over the requirements, alone, so that a document StrictDoc would refuse is
   seen in the pull request that writes it.
 - **The nightly's hour** is catedyn's, 13:41 UTC.
+- **Three refusals beyond the design's four.** The design's section 3 refuses a format that is not
+  `float` or `double`, a window that is not whole hops, a longest period under 3 and a window under
+  the longest period. The header refuses three more, each with a message of its own
+  (CTN-YIN-001): no channel, which has no result; a `Longest` above 2^24 frames, past which a
+  `float` designer's lag can round above the type's; and a `Window` above 2^31 frames, which the
+  state's 32-bit counts do not hold. Without the last two a type would compile and be wrong.
+- **What the battery read beside the design's figures.** The carried design is as catenae
+  published it. Where the battery met what the design's programs did not, the requirement says
+  that the battery read it, and the design is not amended: a wrong pitch 29.2 ms after a change of
+  note, where the design's last is 4.6 ms (CTN-YIN-025); the chain's ring by 3 read once at 7.58
+  frames, where the design has 5.97 to 6.41 (027); a tone from 0.462 to 0.483 cycles per sample
+  with no highest pitch given, read as itself 50 to 66 cents sharp, where the design has a
+  fraction of it (035); a sung vowel read high at a threshold of 0.2 with no room, in a third of
+  its pitches (020, 021); and the chain's delay by 3 within 1.91 frames, where the design has 1.9
+  (015).
 
 ## 3. The rules, as catedyn adopts them
 
