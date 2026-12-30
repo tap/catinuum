@@ -1,0 +1,831 @@
+[DOCUMENT]
+TITLE: yin
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the pitch detector ``yin`` (``include/catinuum/yin.h``) promises: every ``Hop`` frames, for
+each channel, the period of what it heard and how far from periodic that was, by steps 1 to 5 of
+de Cheveigné and Kawahara's method ("YIN, a fundamental frequency estimator for speech and music",
+J. Acoust. Soc. Am. 111(4), 2002, pp. 1917-1930: *the paper*), with the place of step 5's minimum
+read by a sinc under a raised cosine (Boersma, "Accurate short-term analysis of the fundamental
+frequency and the harmonics-to-noise ratio of a sampled sound", Proc. Institute of Phonetic
+Sciences 17, 1993, equation 22) where the paper fits a parabola, and step 6 left out. Then what
+its designer takes and refuses, what a result rests on, and its limits. Its design is
+``docs/design/yin.md``.
+
+x is the input and W is ``Window``. d(k), the *difference function* at lag k, is the sum over the
+last W frames of the square of a frame less the frame k before it (the paper's equation 6, each
+frame against the past); d'(k) is d(k) over the mean of d(1) to d(k) (its equation 8). A *dip* is
+a minimum of d', and its *depth* the least value of the parabola through d' there and at the lags
+either side. A period is in frames of the detector's input, and a pitch in cycles per sample of
+it; at 12 kHz a frame is 83.3 microseconds.
+
+Where a requirement names no other, the detector is the *usual* one, ``yin<float, 1, 300, 120,
+360>`` at a threshold of 0.1 and a highest pitch of 0.175 cycles per sample, and it stands behind
+*the chain*, ``sanitize<float, 1> | iir_down_by<float, 1, Factor, economy> | butterworth<float,
+1, 2> | tap{detector}``, whose low-pass is of second order at 0.2 cycles per sample of the
+detector's rate. ``Factor`` is 2 at 22.05 and 24 kHz, 3 at 32 kHz, 4 at 44.1 and 48 kHz, 8 at
+88.2 and 96 kHz and 16 at 176.4 and 192 kHz, the *nine rates*; where no rate is named it is 48
+kHz by 4, and the detector's rate 12 kHz. A signal *given to the detector itself* passes no chain.
+
+A pitch is *gross* when it lies more than 316 cents from the true one either way, and a result
+has *none* when the detector gave no pitch. Every signal is synthetic, and no recording was used.
+A *saw* and a *pulse* have those waves' partials, each at a phase drawn at random, unless one is
+*in phase*: then it is the wave itself. A *vowel* is a sound whose spectrum peaks at the mean
+formants Peterson and Barney give. A *sung* sound is a line that wanders over an octave and a half
+about 220 Hz with a vibrato of 30 cents, and a *line of notes* has notes of 150 to 400 ms from 110
+to 880 Hz. *The room* is a synthetic one of 6 x 4.5 x 3 m, made by Allen and Berkley's image method
+("Image method for efficiently simulating small-room acoustics", J. Acoust. Soc. Am. 65(4), 1979,
+pp. 943-950), the sound 1 m from its source; its reverberation time is the one measured of it.
+
+The numbers quoted were measured before the detector was written, by the programs of
+``docs/sketches/yin/``: ``bash docs/sketches/yin/run.sh BUILD - PART`` prints a part again, and
+``docs/design/yin.md`` names the part beside each number. A worst figure is the worst of the
+results that were run, and no bound. A bound stated in frames or cents is the worst measured, with
+margin, and the battery's own run sets it. Results are pinned with contraction off.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-001
+TITLE: The type
+KIND: Promise
+WHEN: A ``yin<S, Ch, Longest, Hop, Window>`` is formed.
+THEN: >>>
+It is an analyzer of ``port<S, Ch>`` with a result every ``Hop`` frames over the last ``Window``,
+which rests at zero. Its result is a ``std::array<yin_result<S>, Ch>``, each channel's ``period``
+and ``aperiodicity``, and it is made from a ``yin_design<S, Longest>``, with ``design()``,
+``set_design()`` and ``from_spec()``. Each of four things does not compile, with a message of its
+own: an ``S`` that is not ``float`` or ``double``; a ``Window`` that is not a whole number of
+``Hop``, or a ``Hop`` of 0; a ``Longest`` under 3; and a ``Window`` under ``Longest``. A
+``Longest`` of 3 compiles, and so does a ``Window`` equal to ``Longest``.
+<<<
+RATIONALE: >>>
+The window is summed by hops. Under 3 no lag is left to search. A window shorter than the longest
+period can be wrong over part of a period, which is the paper's rule. Fixed point waits for a
+model of its own. ``Longest`` is the longest period, in frames, and none of the five arguments has
+a default, each being a count of frames whose sense is the caller's rate: the usual detector's
+300, 120 and 360 are 40 Hz, 10 ms and 30 ms at 12 kHz.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-002
+TITLE: A design from a spec
+KIND: Promise
+WHEN: ``yin_design<S, Longest>::from_spec(spec)`` is called with a spec it takes.
+THEN: >>>
+The design holds the shortest lag searched, the longest and the threshold. The shortest lag is
+floor(1 / ``highest``), and 2 where ``highest`` is 0; the longest is ceil(1 / ``lowest``), and
+``Longest`` where ``lowest`` is 0; a quotient within four times the format's epsilon of a whole
+lag, relative, is that lag. The two pitches are in cycles per sample of the detector's input.
+``from_spec()`` is a constant expression and works in ``S`` alone. A ``yin_spec<S>`` written with
+no member has a ``lowest`` of 0, a ``highest`` of 0 and a ``threshold`` of 0.1, each with a
+``with_<member>()``, and makes a design in every type.
+<<<
+RATIONALE: >>>
+The detector learns no rate: a caller writes ``cycles_per_sample(2100.0f, 12000.0f)`` with the
+rate the decimator leaves. The four epsilons make 1 / ``Longest`` a pitch the type has, for every
+``Longest`` from 20 to 1019 in both formats. A conventional frequency at 48 kHz could not be a
+default: 40 Hz there is a lag of 1,200, which a type of 300 refuses. So a bound of the search is
+0 where none is written, which is the type's own, and the threshold is the paper's. A caller gives
+``highest``: at 0 the search starts at 2 frames.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-003
+TITLE: What is refused
+KIND: Promise
+WHEN: ``yin_design<S, Longest>::from_spec()`` or the detector's ``from_spec()`` is given a spec.
+THEN: >>>
+``status::invalid_argument`` where a member is below 0 or not a number, where the threshold is not
+inside (0, 1), 0 and 1 each refused, or where ``lowest`` is above ``highest`` and ``highest`` is
+not 0. Otherwise ``status::out_of_range`` where the lags are not 2 <= shortest < longest <=
+``Longest``: a ``highest`` of 0.6, whose lag is 1; a ``lowest`` of half of 1 / ``Longest``, whose
+lag is twice the type's; and a ``lowest`` and a ``highest`` both 0.1, whose lags are both 10. Any
+other spec makes a design.
+<<<
+RATIONALE: >>>
+The members are asked first, since the lags are made from them. Rounding a ``lowest`` above its
+``highest`` outward would take some of them for a range of a lag or two.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-004
+TITLE: The difference function
+KIND: Promise
+WHEN: A hop completes.
+THEN: >>>
+At each lag k from 1 to ``Longest`` + 9 the detector holds the sum over the last ``Window`` frames
+of the square of a frame less the frame k before it, the window's last frame the newest, each
+frame's term added in the frames' order within its hop and the hops then added oldest first; and
+at lag 0 the sum of the window's squares, made the same way. A frame before reset counts as zero.
+<<<
+RATIONALE: >>>
+Each frame is compared with the past, so nothing waits for a frame to come. No sum is subtracted
+from: a hop's sums are made once and the window's are added again at each hop's end, so a loud
+frame leaves no rounding behind it. Four frames may be added in one pass over the lags, with the
+bits of one at a time. The sums run 9 lags past ``Longest`` so that no read of the period's place
+passes the end, and the squares at lag 0 cost a multiply and an add a frame and no memory.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-005
+TITLE: The dip taken
+KIND: Promise
+WHEN: A result is made.
+THEN: >>>
+d'(k) is d(k) over the running sum d(1) + ... + d(k), and that quotient times k, in ``S``; it is 1
+at a lag where the sum is 0. A minimum is a lag whose d' is not above the d' of the lag before it
+and is below that of the lag after. Of the lags from the design's shortest to its longest that are
+minima of d' and lie under 1, the detector takes the first, the shortest lag, whose depth is under
+the threshold. The depth is the least value of the parabola through d' at the minimum and at the
+lags before and after it, held at 0 or more.
+<<<
+RATIONALE: >>>
+It is the first half of the paper's step 4, and the depth is the paper's own, of three values
+already at hand at each dip. Read by the sinc as the place is, every dip up to the one taken would
+cost a search: in noise the worst call of 48 frames measured 96,774 instructions on the Cortex-M4F
+at -O3 and not 31,890.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-006
+TITLE: The period
+KIND: Promise
+WHEN: A dip is taken.
+THEN: >>>
+The period is found from that dip's lag by these steps, in ``S``. The place walks to d's own
+minimum, a lag longer at a time while d is less there, and stops at the design's longest lag. From
+that whole lag it tries a step either side, of a half of a lag, then a quarter, an 8th, a 16th and
+a 32nd, each time moving, where a read of d there is less than the least so far, to the lower of
+the two, and to the one at the shorter lag where they are equal. It ends at the lowest point of
+the parabola through the read there and the reads a 32nd of a lag either side, held within a 64th
+of a lag: 12 reads of 16 products. A read is the sum of d at its row's 16 lags by the row's
+weights (CTN-YIN-016), added from the shortest lag up, and takes d at a lag below 0 as d at its
+mirror. The period is bit for bit what a model that takes the same steps finds. How far it can lie
+from where the read is least is a limit of its own (CTN-YIN-042).
+<<<
+RATIONALE: >>>
+The paper takes the place from d and not from d', which the mean that divides it pulls to shorter
+lags, so d's own minimum is at the dip or later. The paper finds its parabola accurate unless the
+signal is strong above about a quarter of the rate; by a model of the paper in ``double``
+(``docs/sketches/yin/model.py``, the part ``read``), worst over 24 pitches from 800 to 2000 Hz,
+clean, a parabola is 4.42, 4.75 and 6.41 cents out for a sine, a saw and a pulse and 16 lags 0.34,
+0.35 and 0.36. d over a window that stands still is not even in the lag, so the mirror is an
+approximation, exact for a steady tone over whole periods and reached only by periods under 8
+frames. ``float`` differed from ``double`` by at most 0.013 cents.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-007
+TITLE: The aperiodicity
+KIND: Promise
+WHEN: A result is made.
+THEN: >>>
+The aperiodicity is the depth of the dip taken. With no dip under the threshold it is the least
+depth of the minima looked at (CTN-YIN-005), those of the design's range that lie under 1, and 1
+where the range has none of them.
+<<<
+RATIONALE: >>>
+A caller reads how far from periodic the sound was whether or not it was given a pitch. An
+``rms_meter`` in a tap beside the detector gives the level, which the depth does not.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-008
+TITLE: No pitch
+KIND: Promise
+WHEN: >>>
+No minimum of the design's range is under the threshold; or the running sum of d to the lag after
+the dip taken is not above the floor for the lags it holds; or the sum of d over every lag, 1 to
+``Longest`` + 9, is not above the floor for its lags, or is not finite.
+<<<
+THEN: >>>
+The period is 0, and in all but the first case the aperiodicity is 1. The floor of a sum over k
+lags is k (64 e^2 E + 128 ``Window`` m), k of what one lag can hold: e is the format's epsilon, m
+its smallest normal value and E the window's sum of squares. Where the dip taken is under it, no
+longer dip is looked for. So behind the chain at each of its five factors a constant held for a
+second has no pitch, and neither has digital silence, once the ``Window`` + ``Longest`` + 9 frames
+a result rests on hold nothing else; nor has a window with a NaN, an infinity or an overflow in
+it.
+<<<
+RATIONALE: >>>
+The first term is what the input's own last bits can put at a lag, a difference of 8 epsilon of
+its rms, and the second what underflow can lose. A longer dip that passed could be at a multiple
+of the first one's lag. The paper says nothing of rounding. Without the floor the chain's
+recursive filters, which end in a cycle of a few units in the last place, gave a confident pitch
+at an aperiodicity of 0: of 200 constants from 1e-6 to 1 either way, 60 to 76 by factor in every
+result at the end of a second, 0.1 by 4 as 1500 Hz; and by 4, of 3,216 saws 89, and of as many
+sines 90, from a window wholly after the note's end. With it no constant did at any factor, and
+no ended note by 2, 4, 8 or 16; by 3 see CTN-YIN-027. The floor is the detector's and not the
+caller's chain's, so it holds for a detector used alone.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-009
+TITLE: Any input
+KIND: Promise
+WHEN: The input is any bits at all.
+THEN: >>>
+Each result is finite. The period is 0, or greater than the design's shortest lag less 1 and less
+than its longest plus 1; the aperiodicity is on [0, 1], and under the threshold where there is a
+pitch.
+<<<
+RATIONALE: >>>
+The lags are rounded outward to whole ones and the place is read between lags, so a period can lie
+a little outside the range asked for: a sine is read to 20.50 frames where ``lowest`` is 1/20, 43
+cents under it, to 100.50 where it is 1/100, 9 cents, and from 9.52 frames where ``highest`` is
+1/10, 85 cents over.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-010
+TITLE: What a result rests on
+KIND: Promise
+WHEN: A result is made.
+THEN: >>>
+It is a function of the design and of the last ``Window`` + ``Longest`` + 9 frames alone, bit for
+bit, whatever came before them.
+<<<
+RATIONALE: >>>
+No sum is subtracted from, so nothing is left of a frame that the window and its lags have passed:
+after 120,000 frames of 1e38, of infinity or of NaN, the usual detector's result 720 frames on is
+a fresh detector's. The last result a bad sample takes ends at most 668 frames after it, and the
+first right one 669 to 788, by its place in a hop.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-011
+TITLE: Any split
+KIND: Promise
+WHEN: The same input is given in calls of any lengths.
+THEN: >>>
+The results are the same bits, as catenae's contract asks of every analyzer, alone and behind the
+chain at each of its factors.
+<<<
+RATIONALE: >>>
+Frames added four at a time have the bits of one at a time, so where a call ends moves nothing. A
+call that ends several hops leaves the last result alone to read: by 4, in calls of 512 of the
+host's frames 25 of 400 results are gone before the call returns, and in calls of 480, one hop,
+none.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-012
+TITLE: Channels
+KIND: Promise
+WHEN: ``Ch`` is above 1.
+THEN: Each channel's result is that of a detector of one channel given that channel, bit for bit.
+RATIONALE: >>>
+Each channel has a pitch of its own; the channels share one curve, used only inside a call. One
+pitch of a stereo sound is a ``mix`` to mono ahead of the detector.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-013
+TITLE: A design set between calls
+KIND: Promise
+WHEN: ``set_design()`` is called between two calls, at any place in a hop.
+THEN: >>>
+The next result is that of a detector which had the design from its reset, and so is each after
+it. Through a ``tap`` in a chain, ``apply_design<yin<...>>(chain, design)`` sets it.
+<<<
+RATIONALE: >>>
+The sums run to the type's ``Longest`` whatever the design's range is, so a design set later finds
+its window full. The range bounds the search and not the cost: a dip's depth at any lag needs the
+sums of all the shorter ones.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-014
+TITLE: At rest
+KIND: Promise
+WHEN: No result has completed since reset.
+THEN: ``results_ready`` is 0, and each channel's period and aperiodicity read 0.
+RATIONALE: >>>
+The state rests at zero, and ``results_ready`` is what tells rest from a result.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-015
+TITLE: The instant
+KIND: Promise
+WHEN: >>>
+The input's pitch moves: a sine, a saw or a pulse gliding at 1 octave a second from 80 to 1280 Hz
+and back, four draws of the partials' phases.
+<<<
+THEN: >>>
+The period is that of the instant (``Window`` - 1 + period) / 2 frames before the last frame read,
+the middle of the two stretches a result compares, and the chain's delay before that: within 2.5
+cents of the pitch there. The bound is the worst measured with margin, 1.22, 1.38 and 1.92 cents.
+<<<
+RATIONALE: >>>
+A pitch that moves is read well for its own instant and late for the caller's, and a result then
+stands for a hop: by 4 at 48 kHz the instant is 15.7 ms back at 1 kHz, 19.7 ms at 110 Hz and 27.4
+ms at 41 Hz. ``latency_before<T>()`` gives the chain's delay, 2.17, 2.40, 2.56, 2.77 and 2.83
+frames by 2, 3, 4, 8 and 16, each within 1.9. A vibrato of 5.5 Hz and 50 cents either way, a
+sine's or a saw's, was within 3.01 cents of the pitch at the instant and 18 to 25 cents rms from
+the pitch when the result came. No member says a result's age: ``results_ready`` times ``Hop`` is
+where the latest ended, in the detector's frames from reset.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-016
+TITLE: The rows
+KIND: Promise
+WHEN: The sinc's rows are made.
+THEN: >>>
+They are 32 rows of 16 weights, row p for a read p 32nds of a lag past a whole lag, its weights
+those of the 16 lags from 7 before that whole lag to 8 after it, the shortest first: 8 lags on
+each side of the read. A weight is equation 22's, a sinc under a raised cosine: for the lag u lags
+from the read, sin(pi u) / (pi u) times 1/2 + 1/2 cos(pi u / (f + 8)), f the read's distance to
+the nearest whole lag on that side, and 1 at u of 0. Each row is divided by its sum, which is
+within 1.63e-4 of 1. The rows are made in a constant expression in ``double``, and their
+fingerprint in each format is pinned.
+<<<
+RATIONALE: >>>
+Divided by its sum, a row reads a constant as itself, and no accuracy measured moved by more than
+0.01 cent. Boersma reads an autocorrelation at lags of half a sample, up to 500 a side, and does
+not divide; here the read is of d at whole lags, and the low-pass ahead stands in for his
+upsampling. The rows are 2,048 bytes of constants in ``float``.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-017
+TITLE: Pins
+KIND: Promise
+WHEN: The battery's signals are run.
+THEN: >>>
+The results' fingerprints are the ones pinned, the same on every leg, with contraction off.
+<<<
+RATIONALE: >>>
+Under a caller's flags a fused multiply-add can move a sum by a unit in the last place, and a
+result with it. A pin moves only in a change that means to move the numbers.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-018
+TITLE: What it links
+KIND: Promise
+WHEN: An image holds a ``float`` detector whose design is made at run time.
+THEN: It has no routine of software ``double`` and none of the maths library.
+RATIONALE: >>>
+The designer works in ``S`` alone, the rows are constants, and the detector calls no function of
+the maths library. A core with a single-precision unit, as the Cortex-M4F's and the M33's are,
+would run each ``double`` in software.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-019
+TITLE: Steady tones
+KIND: Promise
+WHEN: >>>
+The usual detector behind the chain at each of the nine rates reads steady tones from 41 to 2000
+Hz: a sine, a saw and a pulse, 96 pitches in each of the bands 41 to 200, 200 to 800 and 800 to
+2000 Hz, a quarter of them in phase, clean and with white noise 20 dB under, the last ten results
+of each.
+<<<
+THEN: >>>
+No result has none, none is gross, and each is within 1 cent of its tone clean and within 8 cents
+over the noise. The bounds are the worst measured with margin: by band 0.24, 0.49 and 0.72 cents
+clean, 0.03, 0.06 and 0.16 rms, and 6.69, 2.07 and 1.52 over the noise, 0.45, 0.23 and 0.26 rms,
+over 25,920 results a cell.
+<<<
+RATIONALE: >>>
+The worst grows with the results looked at, so past these tones it bounds nothing. The 6.69 is a
+low sine at 22.05 kHz, where the noise, white to half the rate, is densest under the low-pass.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-020
+TITLE: A room takes results
+KIND: Limit
+WHEN: A sung saw reaches the detector through the room.
+THEN: >>>
+Reverberation fills the window with other notes, and results are lost: 7.2 %, 20.2 %, 47.6 % and
+71.3 % of them have none at a measured reverberation time of 0.26, 0.38, 0.63 and 1.00 s, and dry,
+none. The rms error of the rest at 0.38 s is 18.6 cents. These are measured, and bound nothing.
+<<<
+RATIONALE: >>>
+The room is one box of one absorption at all frequencies, simulated, and the time quoted is the
+one measured of it. A caller can raise the threshold: at 0.2 the sung saw at 0.38 s has none in
+2.5 % and not 20.2 %. The sung vowel then reads high in 36.1 % and not 14.6 %, and noise through a
+resonance of Q 20 at 1000 Hz is given a pitch 1,691 times of 2,000 and not 498. So the default
+stays the paper's, for rooms too.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-021
+TITLE: A vowel in a room reads high
+KIND: Limit
+WHEN: A sung vowel reaches the detector through the room.
+THEN: >>>
+It can be read high: at a measured 0.38 s, 14.6 % of its pitches are over 316 cents high; dry,
+none. This is measured, and bounds nothing.
+<<<
+RATIONALE: >>>
+Each of these has an aperiodicity under the threshold, so nothing marks it. The cause was not
+looked into.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-022
+TITLE: A line in a room reads low
+KIND: Limit
+WHEN: >>>
+A line of notes, a saw's, reaches the detector through the room, and the results are those whose
+window and period lie in one note.
+<<<
+THEN: >>>
+It can be read low: at a measured 0.38 s, 3.7 % of its pitches are over 316 cents low; dry, none.
+This is measured, and bounds nothing.
+<<<
+RATIONALE: >>>
+The room returns the notes before into the window of the one that sounds.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-023
+TITLE: A change of note reads the common fundamental
+KIND: Limit
+WHEN: >>>
+A saw jumps from one note to another and back, their instants spread over two hops, and both notes
+are in the window: 240 changes a pair of notes, and 1,200 for each of three fifths from 220 to 660
+Hz.
+<<<
+THEN: >>>
+The notes' common fundamental can be read, up to 29.1 ms after the change, at an aperiodicity
+under the threshold, so nothing marks it. It is read often where its period is at most the
+threshold times ``Window``, 36 frames, a common fundamental from 333 Hz at 12 kHz: from 880 to
+1320 Hz and back in 240 changes of 240, and from 667 to 1000 Hz in 135. Above 36 frames it is read
+now and then: of 1,200 changes each, 4 between 440 and 660 Hz, 2 between 293 and 440 and 5 between
+220 and 330. These are counts of what was run, and bound nothing.
+<<<
+RATIONALE: >>>
+Nothing in the detector holds, smooths or votes on results. A caller who waits for two results
+that agree does not remove this one: it came two or three times running, within 50 cents, in 80 of
+80 changes between 1320 Hz and a fifth below.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-024
+TITLE: A whole tone reads between
+KIND: Limit
+WHEN: A saw jumps a whole tone or a minor third and back, 240 changes a pair of notes.
+THEN: >>>
+A pitch between the two notes can be read, at an aperiodicity under the threshold. A whole tone
+reads one for up to 22.8 ms: in 87 changes of 240 below 1000 Hz, and in 240 of 240 below 1320 and
+below 1760 Hz. A minor third does below 1760 Hz, in 4 of 240, up to 24.9 ms after the change.
+These are counts of what was run, and bound nothing.
+<<<
+RATIONALE: >>>
+A caller who waits for two results that agree, in calls short enough to see each, removes a whole
+tone's wrong pitch: below 1320 and below 1760 Hz it never came twice running within 50 cents.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-025
+TITLE: A change of note can read another pitch
+KIND: Limit
+WHEN: A saw has just jumped from one note to another.
+THEN: >>>
+A pitch that is neither note, nor their common fundamental, nor between them can be read, such as
+a fraction of either note, at an aperiodicity under the threshold: in at most 20 of 240 changes, a
+major sixth below 1320 Hz, and in 0 to 2 where both notes are under 440 Hz, the last 4.6 ms after
+the change. These are counts of what was run, and bound nothing.
+<<<
+RATIONALE: >>>
+Nothing in the detector holds, smooths or votes on results, so a wrong pitch at a change of note
+is a caller's to remove.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-026
+TITLE: A note's end can read another pitch
+KIND: Limit
+WHEN: >>>
+A note, a saw or a sine in phase from 41 to 2000 Hz, is ended by zeros at any place in a hop, and
+the window still holds it, behind the chain at each of its five factors.
+<<<
+THEN: >>>
+A pitch that is not the note's, over 50 cents from it, can be read, at an aperiodicity under the
+threshold: after 2 to 11 notes of 3,216, by factor and sound, most of them an octave low, the last
+7.9 ms after the end. These are counts of what was run, and bound nothing.
+<<<
+RATIONALE: >>>
+A window that is part note and part silence is a change of note, to one that has no pitch.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-027
+TITLE: The ring by three has a pitch
+KIND: Limit
+WHEN: >>>
+A note is ended by zeros behind the chain by 3, and the window lies wholly after the note's end.
+<<<
+THEN: >>>
+The chain's own ring can be read, at periods of 5.97 to 6.41 frames and an aperiodicity from
+0.071: after 63 saws of 3,216 and after 55 sines, the last 415 frames after the end, 38.9 ms. By
+2, 4, 8 and 16, after none. These are counts of what was run, and bound nothing.
+<<<
+RATIONALE: >>>
+It comes neither from rounding nor from underflow, which the floor answers (CTN-YIN-008): it is
+the ring of that chain's own filters, a sound at the detector's input.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-028
+TITLE: A vibrato on a pulse train
+KIND: Limit
+WHEN: >>>
+A sound of many strong partials has a vibrato: a pulse of partials to 20 kHz, 50 cents either way
+at 5.5 Hz.
+<<<
+THEN: >>>
+It has no pitch for much of its swing: in 72.1 % of results about 82 Hz and in 62.9 % about 110
+Hz; from 220 Hz up none is missed. A saw with the same vibrato loses none. These are measured, and
+bound nothing.
+<<<
+RATIONALE: >>>
+A high partial moves by more of its own period while the window lasts, and a pulse, whose partials
+do not fall, is the extreme of that.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-029
+TITLE: Noise under a tone
+KIND: Limit
+WHEN: A tone from 110 to 880 Hz stands a few decibels over white noise to 24 kHz.
+THEN: >>>
+At 4 dB over the noise every result of 200 is right; at 2 dB 1 of 200 is wrong for a saw; at 0 dB,
+for a saw, 66 are wrong and 40 have none; at -3 dB none has a pitch. These are counts of what was
+run, and bound nothing.
+<<<
+RATIONALE: >>>
+The noise is of the host's whole band, and the chain leaves the detector the part of it under the
+low-pass.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-030
+TITLE: Noise of a narrow band has a pitch
+KIND: Limit
+WHEN: The input is noise alone, 20 s of it, through a resonance.
+THEN: >>>
+Noise through a resonance of Q 20 at 200, 500 and 1000 Hz is given a pitch in 559, 439 and 498
+results of 2,000. White, pink and brown noise, and a resonance of Q 5 at 500 Hz, are given one in
+none of 2,000. These are counts of what was run, and bound nothing.
+<<<
+RATIONALE: >>>
+A higher threshold takes more of it for a pitch: at 0.2, 1,691 results of 2,000 at 1000 Hz.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-031
+TITLE: A strong second partial reads an octave high
+KIND: Limit
+WHEN: A sound of three partials has its second over its first and third.
+THEN: >>>
+It is read an octave high where the first and third lie 15.0 to 16.0 dB or more under the second,
+by pitch: 15.5 dB at 110 Hz, 16.0 at 220 and at 440 and 15.0 at 880. These are measured, and bound
+nothing.
+<<<
+RATIONALE: >>>
+The dip at the second partial's period is then under the threshold, and it is the first.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-032
+TITLE: A weak fundamental above 800 Hz
+KIND: Limit
+WHEN: >>>
+A sound has a saw's partials with the first 40 dB under where a saw has it, clean, at each of the
+nine rates.
+<<<
+THEN: >>>
+From 800 to 2000 Hz, 7.3 to 19.6 % of results are gross, by rate, 70 to 188 of 960; below 800 Hz
+none is. These are counts of what was run, and bound nothing.
+<<<
+RATIONALE: >>>
+Giving ``highest`` matters here: with it at 0, 7 of 24 such tones above 800 Hz were gross at 48
+kHz, and with it at 0.175, 3.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-033
+TITLE: Stretched partials read sharp
+KIND: Limit
+WHEN: >>>
+A sound's partials are stretched, partial h at h times the first times sqrt(1 + B h^2), each at
+1 / h of the first's level.
+<<<
+THEN: >>>
+It reads sharp of its first partial: at 110 Hz with a B of 1e-4, 4e-4 and 1e-3, by 9.9, 18.4 and
+25.7 cents, at an aperiodicity of 0.011 to 0.055. These are measured, and bound nothing.
+<<<
+RATIONALE: >>>
+The period that best fits all the partials together is shorter than the first one's own, and the
+aperiodicity stays under the threshold, so nothing marks it.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-034
+TITLE: A tone above the range
+KIND: Limit
+WHEN: >>>
+A tone lies above 0.221 cycles per sample of the detector's input, 2650 Hz at 12 kHz, and the
+design's ``highest`` is 0.175.
+<<<
+THEN: >>>
+It is read as a fraction of itself, at an aperiodicity under the threshold and often near 0, so
+nothing marks it: always, for a clean sine given to the detector itself, in ``double``, from 0.222
+to 0.499 cycles per sample by 0.001 at four phases, which is read right from 0.160 to 0.221.
+Through the chain, 3, 4 and 5 kHz read as 1500, 2000 and 1000 Hz. These are measured, and bound
+nothing.
+<<<
+RATIONALE: >>>
+The range bounds the search, and does not say that a tone lies outside it. The low-pass ahead
+lowers such a tone and does not remove it.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-035
+TITLE: A high tone with no highest
+KIND: Limit
+WHEN: >>>
+A tone lies above 0.221 cycles per sample of the detector's input and the design's ``highest`` is
+0, the type's own.
+<<<
+THEN: >>>
+It is read as itself in places and as a fraction of itself in others, at an aperiodicity under the
+threshold: a fraction from 0.222 to 0.226, from 0.275 to 0.307 and from 0.361 to 0.483 cycles per
+sample, for a clean sine given to the detector itself, in ``double``, by 0.001 at four phases.
+Through the chain, 2800, 3000, 3200, 3800 and 4000 Hz read as 2800, 3000, 3201, 3802 and 4000, and
+3400, 3600, 4400, 4800 and 5000 Hz as 1700, 1200, 1466, 2400 and 1000. These are measured, and
+bound nothing.
+<<<
+RATIONALE: >>>
+So a ``highest`` of 0 does not mean that every tone is read: with either ``highest`` a clean sine
+is read right to 0.221 cycles per sample and no further throughout. The zero is the default for
+the design it makes in every type, and a caller gives ``highest``.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-036
+TITLE: A tone below the range has none
+KIND: Limit
+WHEN: >>>
+A tone lies below the lowest pitch the type has, 40 Hz: a sine or a saw at 39, 36, 30 or 20 Hz.
+<<<
+THEN: >>>
+It has no pitch, and its aperiodicity is 1.000. This is measured at those four pitches, and
+bounds nothing.
+<<<
+RATIONALE: >>>
+No lag the search has reaches its period. A lower pitch is a type of a longer ``Longest``.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-037
+TITLE: A fast glide loses results
+KIND: Limit
+WHEN: The pitch glides fast, from 80 to 1280 Hz and back, four draws of the partials' phases a row.
+THEN: >>>
+Results are lost, and sooner for a sound of strong high partials. At 12 octaves a second a saw and a
+pulse have none, 216 results of 216, and a sine has none in 46 of 216, 21 %, and reads within 22.6
+cents, 22.54 at worst. At 6 a saw has none in 247 of 480 and a pulse in 444. At 3 a pulse has none
+in 620 of 1,016, 61 %. At 1 none is lost. These are measured, and bound nothing.
+<<<
+RATIONALE: >>>
+A high partial moves by more of its own period while the window lasts. The pitches read are still
+those of the instant a result describes (CTN-YIN-015).
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-038
+TITLE: Without the low-pass
+KIND: Limit
+WHEN: The chain has no low-pass, and the sound is bright.
+THEN: >>>
+It is misread. A pulse, clean, one result of each of 24 pitches a band, gives 8 with none and 2
+gross from 41 to 200 Hz, 13 gross from 200 to 800 Hz and 14 above. A saw's worst error is 8.32
+cents, where with the low-pass, over forty times the results, it is 0.46. These are measured, and
+bound nothing.
+<<<
+RATIONALE: >>>
+The read of the period's place is of d at whole lags, and is accurate for a signal band-limited
+well under the detector's own Nyquist, which the low-pass makes of most inputs.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-039
+TITLE: A NaN without sanitize
+KIND: Limit
+WHEN: The chain has no ``sanitize``, and one sample of its input is a NaN or an infinity.
+THEN: >>>
+The value stays in the recursive filters' states, and the detector gives no pitch from then until
+a reset: 250 results of 250 after it, of a saw at 150 Hz. With ``sanitize`` none of the 250 is
+touched. A finite spike of 100 costs three results, 30 ms, with it or without. These are counts of
+what was run, and bound nothing.
+<<<
+RATIONALE: >>>
+The detector itself forgets a bad sample once its window and lags have passed it (CTN-YIN-010);
+the decimator and the low-pass ahead of it are recursive and do not.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-040
+TITLE: Huge samples need a reset
+KIND: Limit
+WHEN: >>>
+Two or more finite samples running are near the largest value a ``float`` has, with ``sanitize``
+in the chain or without.
+<<<
+THEN: >>>
+The recursive filters overflow, and the chain has no pitch until a reset: after two samples
+running of 3e38, or four of 2e38, 250 results of 250. One sample at the largest value a ``float``
+has costs 7 results, and runs of 64 at 1e38 do not overflow the filters. These are counts of what
+was run, and bound nothing.
+<<<
+RATIONALE: >>>
+``sanitize`` passes every finite sample, so it does not make the chain safe from all of them.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-041
+TITLE: A tone far under a constant has none
+KIND: Limit
+WHEN: A tone lies far under a constant, in ``float``.
+THEN: >>>
+It has no pitch. At each of 11 periods from 5.8 to 290 frames, by 0.1 dB, a sine given to the
+detector itself is read as itself to 120.0 dB under the constant and has none from 120.5, and is
+never read as a multiple of itself. Through the chain a tone that fades under a constant goes from
+its own pitch to none at every factor. These are measured, and bound nothing.
+<<<
+RATIONALE: >>>
+It is what the floor costs (CTN-YIN-008): the tone is then no more than the last bits of the
+window's own level can put at a lag.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-042
+TITLE: The period against a dense search
+KIND: Limit
+WHEN: >>>
+The period is compared with where the read of d is least, found by a search of the read on a grid
+of a 64th of a lag and then by golden section.
+<<<
+THEN: >>>
+Behind the chain, for steady tones clean and with noise 20 dB under, the two are under 1e-2 frames
+apart, the most of it by a whole lag: 2.9e-3 frames at worst over 3,868 results of tones clean, in
+noise and gliding, and 5.5e-3, 0.40 cents, over 11,151 of periods within 0.02 of a whole lag. The
+bound is the worst measured with margin. Given to the detector itself, a sine with noise over the
+detector's whole band was 0.93 frames apart once in 2,761 results, and else under 1e-2.
+<<<
+RATIONALE: >>>
+The read has a corner at each whole lag, where equation 22's taper changes length, and the last
+parabola is taken across it. The 0.93 is a window still partly the silence before the tone, where
+d has two lows within a lag of each other and of nearly one depth, and the detector's halving
+takes the one and the search the other. So the period's promise is of its steps and their bits
+(CTN-YIN-006). The two never parted on whether there is a pitch, in 24,820 results, and their
+aperiodicities differed by at most 1.2e-15.
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-043
+TITLE: The levels float reads
+KIND: Limit
+WHEN: A ``float`` detector is given a tone whose level is far from 1.
+THEN: >>>
+It reads a tone right from a level of 1e-18 to 1e16, whether the thread flushes subnormals or
+keeps them, and outside those it is not said to. A sine alone is read to 357.8 dB under 1 and has
+no pitch from 358.3; near there it is read up to 20.2 cents out where subnormals are flushed. An
+``rms_meter`` in a tap beside the detector shows the level. These are measured, and bound nothing.
+<<<
+RATIONALE: >>>
+The sums are of squares, which underflow under a quiet tone and overflow over a loud one; a sum
+that is not finite, or is under the floor, has no pitch (CTN-YIN-008).
+<<<
+
+[REQUIREMENT]
+UID: CTN-YIN-044
+TITLE: What the chain removes by three
+KIND: Limit
+WHEN: >>>
+Behind the chain by 3 the decimator takes away nearly all of the input: a tone at the input's own
+Nyquist, a, -a and so on, a from 0.01 to 1, over a constant 80 to 200 dB under it.
+<<<
+THEN: >>>
+The last bits that are left can pass the floor and be given a pitch: in 30 draws of 200, in every
+one of the last 20 results after a second. By 2, 4, 8 and 16, in none of 200. An ``rms_meter``
+beside the detector shows how little is there. These are counts of what was run, and bound
+nothing.
+<<<
+RATIONALE: >>>
+The floor is of the detector's own input, and knows nothing of what the chain took away ahead of
+it.
+<<<
