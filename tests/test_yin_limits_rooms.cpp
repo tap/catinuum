@@ -546,9 +546,9 @@ namespace {
 
     // A sung vowel: dry, each result has the line's pitch; in the box one in seven of the pitches is
     // another, higher. Each has an aperiodicity under the threshold, as every pitch has, so nothing marks
-    // it. The run prints two counts more of the high readings and holds neither: how many lie within 100
-    // cents of a twelfth above, and each line's share of them beside how far the vowel's third partial
-    // stands over its first at the line's mean pitch.
+    // it. Nearly all are a twelfth above, the pitch of the vowel's third partial, which stands 12 to 15
+    // dB over its first by the line's mean pitch; and the more it does, the more of the line reads high,
+    // from one pitch in thirty to one in four.
     // @relation(CTN-YIN-021, scope=function)
     TEST(yin_rooms, AVowelInARoomReadsHigh) {
         const room     box   = the_box();
@@ -574,6 +574,10 @@ namespace {
         EXPECT_LT(all, 20.0);
         EXPECT_LT(percent(wet.low, wet.pitched()), 1.0); // 0.1 % measured
         EXPECT_LT(wet.marked, k_paper);
+        EXPECT_GT(10 * wet.twelfth, 9 * wet.high); // 342 of 348 measured
+        // 15.4, 13.6 and 11.9 dB, and 26.2, 13.5 and 3.1 % measured.
+        EXPECT_TRUE(third[0] > third[1] && third[1] > third[2]);
+        EXPECT_TRUE(high[0] > high[1] && high[1] > high[2]);
     }
 
     // A line of a saw's notes, the results whose window and period lie in one note: dry, each has the
@@ -595,8 +599,8 @@ namespace {
     }
 
     // The threshold raised from 0.1 to 0.2 in the box: the sung saw loses an eighth of the results it
-    // lost, and the sung vowel reads high more than twice as often. The run prints the same two sounds
-    // dry at 0.2 beside them and holds neither.
+    // lost, and the sung vowel reads high more than twice as often. At that threshold the vowel reads
+    // high dry too, one pitch in three, so that much is the threshold's and not the room's.
     // @relation(CTN-YIN-020, scope=function)
     TEST(yin_rooms, ARaisedThresholdInARoom) {
         const room     box   = the_box();
@@ -615,6 +619,11 @@ namespace {
         EXPECT_LT(high, 43.0);
         EXPECT_GT(vowel.raised.high, 2 * vowel.in_room.high);
         EXPECT_LT(vowel.raised.marked, k_raised);
+        expect_all_read(saw.dry_raised);
+        EXPECT_EQ(vowel.dry_raised.none, 0U);
+        const double dry = percent(vowel.dry_raised.high, vowel.dry_raised.pitched());
+        EXPECT_GT(dry, 26.0); // 33.3 % measured, and none at 0.1
+        EXPECT_LT(dry, 40.0);
     }
 
 } // namespace

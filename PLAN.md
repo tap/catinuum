@@ -11,14 +11,13 @@ from (its D73 and D75), and the detector's design is `docs/design/yin.md`.
 
 ## 1. Decisions
 
-Each is the maintainer's, with its date. There are seven.
+Each is the maintainer's, with its date. There are six; P4 is not used.
 
 | | Decision |
 |---|---|
 | P1 | **The library, and its name.** *2026-12-23 and 2026-12-30.* A pitch shifter is a library's, written on catenae's public surface: his choice of 2026-12-23. A pitch detector is that library's too, and the library is `tap/catinuum`, a library for pitch and time, written on catenae as catedyn and cat-af are, its name and its repository of the same day: his choices of 2026-12-30 (catenae's D73 as it now reads). |
 | P2 | **The detector is catinuum's.** *2026-12-30, which replaces his choice of 2026-12-23 that it was catenae's.* YIN, the pitch detector designed in catenae as its D75, is built here, by that design, taken as written: `docs/design/yin.md`, its section 1 what he settled (Y1 to Y14, the move its Y13). It is catinuum's first pull request. Of the design's work only the analyzer contract's mend was catenae's, which is done. |
 | P3 | **The detector is cleared.** *2026-12-30.* His word that the detector's code may be written, which ends the wait of the design's Y2 (its Y14). |
-| P4 | **No license is chosen yet.** *As `NOTICE.md` has said since `main` began, 2026-12-30, and as catenae's D33 has it for catenae:* it is chosen when catenae's is, and until then there is no license file and no SPDX line. The banner is `Copyright 2026 Timothy Place`. |
 | P5 | **`main` was seeded.** *2026-12-30.* With `README.md` and `NOTICE.md` alone, commit `3797a05`, pushed by his permission for that one push. |
 | P6 | **Built as catedyn is.** *2026-12-30.* His word that catinuum is built the same way as catedyn: section 2's rows, each as catedyn has it by catenae's `docs/design/breakout.md`, and section 3's rules. |
 | P7 | **Its requirements are `CTN-`.** *2026-12-30.* Where the design says CAT-YIN-nnn, CTN-YIN-nnn; a test that cites a requirement of catenae's keeps its `CAT-`. |
@@ -41,6 +40,7 @@ P6. What he changes is changed here.
 | O8 | A file at its root that catenae's source checks and trace read it by (E16), the checks run from the checkout at the pin. | `workshop.toml`. |
 | O9 | Its battery built with the test support catenae offers, public and provisional (E17). | `tests/CMakeLists.txt`. |
 | O10 | After its seed, `main` is reached by pull request (E32). | Everything after the seed (P5) by pull request. |
+| O11 | No license is chosen: no license file and no identifier, the banner `Copyright 2026 Timothy Place` (E33: as catenae's). | The same, as `NOTICE.md` has said since the seed. |
 
 Six things this pull request chose that catedyn's way and the design do not settle. They are not
 the maintainer's choices, and each stands until he says otherwise:
@@ -66,9 +66,12 @@ the maintainer's choices, and each stands until he says otherwise:
 - **Three refusals beyond the design's four.** The design's section 3 refuses a format that is not
   `float` or `double`, a window that is not whole hops, a longest period under 3 and a window under
   the longest period. The header refuses three more, each with a message of its own
-  (CTN-YIN-001): no channel, which has no result; a `Longest` above 2^24 frames, past which a
-  `float` designer's lag can round above the type's; and a `Window` above 2^31 frames, which the
-  state's 32-bit counts do not hold. Without the last two a type would compile and be wrong.
+  (CTN-YIN-001): no channel, which has no result; a `Longest` above 2^17 frames, since from 2^18
+  a `float` period does not hold its 32nds of a lag and can be the longest lag plus 1 itself, where
+  the detector promises less; and a `Window` above 2^31 frames, which the state's 32-bit counts do
+  not hold. Without the last two a type would compile and break a promise. And a pitch of a spec
+  that is under the format's smallest normal value is out of range (CTN-YIN-003), where the design
+  does not speak of one: its reciprocal overflows, which GCC refuses in a constant expression.
 - **What the battery read beside the design's figures.** The carried design is as catenae
   published it. Where the battery met what the design's programs did not, the requirement says
   that the battery read it, and the design is not amended: a wrong pitch 29.2 ms after a change of

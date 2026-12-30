@@ -111,15 +111,16 @@ namespace detail {
         static constexpr bool k_made = true; ///< read where it is asked
     };
 
-    /// The longest period a type has: 2^24 frames. A designer counts lags in the format, and float
-    /// holds every whole number to there and not the next, so past it a design's longest lag could
-    /// round above the type's and a read pass the curve's end. It stands apart, as the format does,
-    /// so that a detector and its design print it once.
+    /// The longest period a type has: 2^17 frames. A period counts 32nds of a lag in the format, and
+    /// from 2^18 frames float does not hold the half step past a lag's last 32nd, so a period could
+    /// be the longest lag plus 1 itself; at 2^21 frames its designer's four epsilons are a whole lag,
+    /// and a design's range could come out inside the one asked. It stands apart, as the format
+    /// does, so that a detector and its design print it once.
     template <std::size_t Longest>
     struct yin_period {
-        static_assert(Longest <= std::size_t{1} << 24U,
-                      "catinuum: a pitch detector's longest period is at most 2^24 frames: its designer counts lags "
-                      "in the format, and float holds every whole number that far and not the next");
+        static_assert(Longest <= std::size_t{1} << 17U,
+                      "catinuum: a pitch detector's longest period is at most 2^17 frames: a period counts 32nds of a "
+                      "lag in the format, and past 2^18 frames float does not hold them");
 
         static constexpr bool k_made = true; ///< read where it is asked
     };
@@ -204,8 +205,9 @@ class yin_design {
     /// `Longest` where `lowest` is 0: the range is rounded outward. A quotient within four epsilons
     /// of a whole lag, relative, is that lag, so that 1 / `Longest` is a lowest pitch the type has
     /// though its reciprocal rounds. `lowest` above `highest`, both given, is refused and not
-    /// rounded outward, which would take some for a range of a lag or two. It works in S alone, in
-    /// a constant expression or at run time, outside the audio path.
+    /// rounded outward, which would take some for a range of a lag or two. A pitch under the
+    /// format's smallest normal value is out of range before it is divided by. It works in S alone,
+    /// in a constant expression or at run time, outside the audio path.
     static constexpr catenae::expected<yin_design, catenae::status> from_spec(const spec_type& spec) noexcept {
         if (!(spec.lowest >= real{0} && spec.highest >= real{0} && spec.threshold > real{0}
               && spec.threshold < real{1})) {
@@ -213,6 +215,10 @@ class yin_design {
         }
         if (spec.highest > real{0} && spec.lowest > spec.highest) {
             return catenae::unexpected(catenae::status::invalid_argument);
+        }
+        const real tiny = std::numeric_limits<real>::min(); // under it a pitch's reciprocal overflows
+        if ((spec.lowest > real{0} && spec.lowest < tiny) || (spec.highest > real{0} && spec.highest < tiny)) {
+            return catenae::unexpected(catenae::status::out_of_range);
         }
         const real slack = real{4} * std::numeric_limits<real>::epsilon();
         const real limit = static_cast<real>(Longest);
@@ -262,7 +268,7 @@ class yin_design {
 /// whose sense is the caller's rate. 300, 120 and 360 are 40 Hz, 10 ms and 30 ms at 12 kHz. Seven
 /// things do not compile, each with a message of its own: an `S` that is not float or double; no
 /// channel; a `Window` that is not a whole number of `Hop`, or a `Hop` of 0; a `Longest` under 3;
-/// one above 2^24 frames; a `Window` under `Longest`; and one above 2^31 frames.
+/// one above 2^17 frames; a `Window` under `Longest`; and one above 2^31 frames.
 template <typename S, std::size_t Ch, std::size_t Longest, std::size_t Hop, std::size_t Window>
 class yin {
     static_assert(detail::yin_checks<S, Ch, Longest, Hop, Window>::k_made, "catinuum: a pitch detector");

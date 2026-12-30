@@ -6,9 +6,9 @@ Guidance for Claude Code when working in this repository.
 
 **catinuum**: pitch and time for audio, written on [catenae](https://github.com/tap/catenae):
 analyzers that measure a pitch, and processes that change a pitch or a duration. `PLAN.md` is the
-specification: its section 1 is what the maintainer decided, its section 2 what was taken over from
-catedyn and is **not yet his choice**, its section 3 the rules of catenae's, and its section 7 the
-roadmap. catenae's `PLAN.md` holds the decisions the library came from (D73, D75).
+specification: its section 1 is what the maintainer decided, its section 2 how catedyn is built, which
+is catinuum's by his word (P6), and under its table what the first pull request chose, which is
+**not his choice**, its section 3 the rules of catenae's, and its section 7 the roadmap. catenae's `PLAN.md` holds the decisions the library came from (D73, D75).
 
 **The detector is being built**, catinuum's first pull request: YIN, a pitch detector,
 `yin<S, Ch, Longest, Hop, Window>` in `float` and `double` (`include/catinuum/yin.h`, its kernel
@@ -26,7 +26,8 @@ catenae's link gate over an image of the detector on the Cortex-M legs.
 
 - **`PLAN.md` section 1 is the maintainer's, and settled.** Do not reopen a row; if something
   cannot be built as worded, stop and report.
-- **`PLAN.md` section 2 is not his yet.** It is how catedyn is built, taken over by analogy.
+- **`PLAN.md` section 2's rows are his, by P6**: catinuum is built as catedyn is. What stands
+  under its table is the first pull request's choice, not his, and stands until he says otherwise.
   Nothing is worded as the maintainer's choice that he has not made: a new row of section 1 comes
   from his own words, with its date.
 - **Only catenae's public surface.** No `catenae/detail/` header, no `catenae::detail` name and

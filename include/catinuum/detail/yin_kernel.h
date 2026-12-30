@@ -43,7 +43,8 @@ namespace detail {
     inline constexpr std::size_t k_yin_side = 8;
 
     /// The lags summed past a detector's longest period, so that no read passes the last: a read is
-    /// less than a lag past the longest lag searched and takes `k_yin_side` beyond its place.
+    /// at most a whole lag past the longest lag searched, the last parabola's upper one, and takes
+    /// `k_yin_side` beyond its place.
     inline constexpr std::size_t k_yin_lags_past = k_yin_side + 1;
 
     /// The frames one pass over the lags adds, each frame's bits at a time.
@@ -153,7 +154,7 @@ namespace detail {
     template <typename S>
     struct yin_vertex {
         S place; ///< where it is, in steps from the middle value, held within half a step
-        S depth; ///< its value there
+        S depth; ///< its value there where the place is not held, as at a dip; not read where it is held
     };
 
     /// The vertex of the parabola through a, b and c at -1, 0 and 1. Where the three do not bend
@@ -189,8 +190,8 @@ namespace detail {
     /// no further than `longest`. From there it halves its step five times, from half a lag to 1 /
     /// `k_yin_phases` of one, each time moving to the lower of the reads a step either side where
     /// one is lower than where it stands, the read before tried first. It ends at the vertex of
-    /// the parabola through the reads one step either side of that: 12 reads. The reads reach less
-    /// than a lag past `longest`, so `d` holds `longest` + `k_yin_lags_past` lags.
+    /// the parabola through the reads one step either side of that: 12 reads. The reads reach at most
+    /// a lag past `longest`, so `d` holds `longest` + `k_yin_lags_past` lags.
     template <typename S>
     S yin_place(const S* d, std::uint32_t dip, std::uint32_t longest) noexcept {
         while (dip < longest && d[dip + 1] < d[dip]) {

@@ -514,8 +514,7 @@ namespace {
             EXPECT_LT(row.then.worst, 2.5);
             EXPECT_GT(late, 10.0); // the pitch at the result's own end is another, so the instant is a claim
             // The chain's delay is a quarter of a cent at this glide, under the worst result's margin, and
-            // moves every result one way: the mean is 0.10 cents at most, and 0.17 to 0.36 for an instant
-            // without the delay.
+            // moves every result one way, so the mean holds it: 0.10 cents at most.
             EXPECT_LT(std::fabs(row.signed_sum / pitched), 0.15);
         }
     }
@@ -528,14 +527,14 @@ namespace {
     }
 
     /// The chain's delay by `Factor` against the `frames` it is, to a hundredth of a frame, and how far it
-    /// departs from that, 1.83 to 1.90 frames.
+    /// departs from that, 1.829 to 1.904 frames.
     template <std::size_t Factor>
     void check_delay(double frames) {
         const catenae::stage_latency delay = delay_by<Factor>();
-        std::printf("[ measured ] the chain by %lu delays what the detector hears %.4f of its frames, within %.2f\n",
+        std::printf("[ measured ] the chain by %lu delays what the detector hears %.4f of its frames, within %.3f\n",
                     count(Factor), static_cast<double>(delay.nominal), static_cast<double>(delay.deviation));
         EXPECT_NEAR(static_cast<double>(delay.nominal), frames, 0.01) << "by " << Factor;
-        EXPECT_LT(static_cast<double>(delay.deviation), 1.95) << "by " << Factor;
+        EXPECT_LT(static_cast<double>(delay.deviation), 1.91) << "by " << Factor;
     }
 
     // A sine, a saw and a pulse of 15 partials gliding at 1 octave a second from 80 to 1280 Hz and back,
@@ -746,6 +745,7 @@ namespace {
     struct low_tone {
         std::size_t results = 0;
         std::size_t pitched = 0;
+        std::size_t under   = 0;   ///< with an aperiodicity under 0.9995
         double      least   = 1.0; ///< the least aperiodicity
         double      worst   = 0.0; ///< cents, of those with a pitch
     };
@@ -766,6 +766,7 @@ namespace {
             }
             ++all.results;
             all.least = std::min(all.least, static_cast<double>(got.aperiodicity));
+            all.under += static_cast<double>(got.aperiodicity) < 0.9995 ? 1U : 0U;
             if (got.period > 0.0F) {
                 ++all.pitched;
                 all.worst = std::max(all.worst, std::fabs(cents_of(static_cast<double>(got.period), 12000.0 / hz)));
@@ -788,8 +789,9 @@ namespace {
 
     // A sine or a saw behind the chain by 4 at 48 kHz, under the 40 Hz the type goes down to, at 39, 36, 30
     // or 20 Hz or at the pitch whose period is 301 of the detector's frames, one lag past the longest: no
-    // result has a pitch, and the aperiodicity is 1.000 in phase; with a saw's phases drawn one window's
-    // is 0.980, a dip of d' that is no dip under the threshold. At 40 Hz itself, a period of the longest
+    // result has a pitch, and the aperiodicity is 1.000 in phase; with a saw's phases drawn a window of
+    // the 30 Hz saw's is 0.980, three times in 24 results since the sound comes again every ten hops, a
+    // dip of d' that is no dip under the threshold. At 40 Hz itself, a period of the longest
     // lag, the same tones read their pitch. A board hears the tone of 301 frames and 20 Hz, in phase.
     // @relation(CTN-YIN-036, scope=function)
     TEST(yin_accuracy, AToneBelowTheLowestHasNoPitch) {
@@ -804,8 +806,9 @@ namespace {
                 if (!k_emulated) {
                     const low_tone drawn = hear_low(kind, hz, true);
                     std::printf("[ measured ] a %s at %.2f Hz behind the chain, its phases drawn: %lu of %lu results "
-                                "with a pitch, the least aperiodicity %.3f\n",
-                                name_of(kind), hz, count(drawn.pitched), count(drawn.results), drawn.least);
+                                "with a pitch, the least aperiodicity %.3f, %lu under 1.000\n",
+                                name_of(kind), hz, count(drawn.pitched), count(drawn.results), drawn.least,
+                                count(drawn.under));
                     EXPECT_EQ(drawn.pitched, 0U) << name_of(kind) << " at " << hz;
                     EXPECT_GT(drawn.least, 0.95) << name_of(kind) << " at " << hz;
                 }

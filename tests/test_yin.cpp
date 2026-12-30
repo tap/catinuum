@@ -259,7 +259,7 @@ namespace {
         // No member written: the type's own range, in every type.
         return designs<S, 300>(spec, 2, 300) && designs<S, 3>(spec, 2, 3) && designs<S, 4>(spec, 2, 4)
                && designs<S, 1019>(spec, 2, 1019)
-               && designs<S, 16777216>(spec, 2, 16777216)
+               && designs<S, 131072>(spec, 2, 131072)
                // The shortest lag is the whole part of 1 / highest, the longest 1 / lowest raised to a whole lag.
                && designs<S, 300>(usual_spec<S>(), 5, 300) && designs<S, 300>(spec.with_highest(as<S>(0.3)), 3, 300)
                && designs<S, 300>(spec.with_highest(as<S>(0.5)), 2, 300)
@@ -356,7 +356,7 @@ namespace {
         const yin_spec<real> spec{at_run_time(real{0}), at_run_time(real{0}), at_run_time(as<real>(0.1))};
         EXPECT_TRUE((designs<real, 300>(spec, 2, 300)));
         EXPECT_TRUE((designs<real, 3>(spec, 2, 3)));
-        EXPECT_TRUE((designs<real, 16777216>(spec, 2, 16777216)));
+        EXPECT_TRUE((designs<real, 131072>(spec, 2, 131072)));
         EXPECT_TRUE((designs<real, 300>(spec.with_highest(at_run_time(as<real>(0.175))), 5, 300)));
         EXPECT_TRUE((designs<real, 300>(spec.with_lowest(at_run_time(as<real>(0.0034))), 2, 295)));
         EXPECT_TRUE((designs<real, 300>(spec.with_highest(at_run_time(pitch_near<real>(8, 3))), 8, 300)));
@@ -404,6 +404,9 @@ namespace {
                && refuses<S, 300>(spec.with_threshold(inf), why)
                && refuses<S, 300>(spec.with_lowest(as<S>(0.2)).with_highest(as<S>(0.1)), why)
                && refuses<S, 300>(spec.with_lowest(pitch_near<S>(8, 2)).with_highest(pitch_near<S>(8, 0)), why)
+               // A lowest above a highest that is given, though it is infinite or the highest is subnormal.
+               && refuses<S, 300>(spec.with_lowest(inf).with_highest(as<S>(0.1)), why)
+               && refuses<S, 300>(spec.with_lowest(as<S>(0.1)).with_highest(std::numeric_limits<S>::denorm_min()), why)
                // The members are asked before the lags: each of these has lags out of range too.
                && refuses<S, 300>(spec.with_highest(as<S>(0.6)).with_threshold(S{0}), why)
                && refuses<S, 300>(spec.with_lowest(as<S>(0.9)).with_highest(as<S>(0.6)), why)
@@ -429,7 +432,13 @@ namespace {
                && refuses<S, 3>(spec.with_highest(as<S>(0.3)), why)
                // A lowest above no highest is a range, and an infinite pitch is a lag of 0.
                && designs<S, 300>(spec.with_lowest(as<S>(0.05)), 2, 20) && refuses<S, 300>(spec.with_highest(inf), why)
-               && refuses<S, 300>(spec.with_lowest(inf), why);
+               && refuses<S, 300>(spec.with_lowest(inf), why)
+               && refuses<S, 300>(spec.with_lowest(as<S>(0.01)).with_highest(inf), why)
+               // A pitch under the smallest normal value, whose reciprocal overflows, and that value itself.
+               && refuses<S, 300>(spec.with_lowest(std::numeric_limits<S>::denorm_min()), why)
+               && refuses<S, 300>(spec.with_highest(std::numeric_limits<S>::denorm_min()), why)
+               && refuses<S, 300>(spec.with_lowest(std::numeric_limits<S>::min() / S{2}), why)
+               && refuses<S, 300>(spec.with_lowest(std::numeric_limits<S>::min()), why);
     }
 
     static_assert(designer_refuses_members<float>() && designer_refuses_members<double>(), "invalid_argument");
@@ -1111,6 +1120,48 @@ namespace {
     }
 
 #if !defined(CATENAE_TEST_EMULATED)
+    // The longest type there is, of 2^17 frames, in float. A period counts 32nds of a lag, and float
+    // holds them that far with the half step past the last: over a curve that goes on falling past
+    // the longest lag the period ends above that lag and under the lag after it. And the designer
+    // gives a pitch of 1 / n the lag n at every n the type has, as a lowest pitch and as a highest.
+    // The curve is handed to the search itself, since no input fills a window of that length in the
+    // time a test has.
+    // @relation(CTN-YIN-001, CTN-YIN-002, CTN-YIN-009, scope=function)
+    TEST(yin_type, TheLongestTypeHoldsItsLagsAndItsRange) {
+        constexpr std::size_t longest = std::size_t{1} << 17U;
+        constexpr std::size_t lags    = longest + 9;
+        using design_type             = catinuum::yin_design<float, longest>;
+
+        static std::array<float, lags + 1> d; // half a megabyte, so not on the stack
+        d.fill(1e12F);
+        d[0] = 0.0F;
+        for (std::size_t k = 8; k <= lags; ++k) {
+            d[k] = 64.0F * static_cast<float>(longest + 20 - k);
+        }
+        const auto whole = design_type::from_spec(yin_spec<float>{});
+        ASSERT_TRUE(whole.has_value());
+        ASSERT_EQ(whole->longest(), longest);
+        const auto got = catinuum::detail::yin_search<float, lags>(d.data(), 0.0F, whole->shortest(), whole->longest(),
+                                                                   whole->threshold());
+        EXPECT_GT(got.period, static_cast<float>(longest));
+        EXPECT_LT(got.period, static_cast<float>(longest + 1));
+
+        std::uint32_t wrong = 0;
+        for (std::uint32_t n = 3; n <= longest; ++n) {
+            const float pitch = 1.0F / static_cast<float>(n);
+            const auto  low   = design_type::from_spec(yin_spec<float>{}.with_lowest(pitch));
+            wrong += low.has_value() && low->longest() == n ? 0U : 1U;
+            if (n < longest) {
+                const auto high = design_type::from_spec(yin_spec<float>{}.with_highest(pitch));
+                wrong += high.has_value() && high->shortest() == n ? 0U : 1U;
+            }
+        }
+        EXPECT_EQ(wrong, 0U);
+        std::printf("[ measured ] yin, a longest period of 2^17 frames in float: a period of %.6f over a curve that "
+                    "falls past it, and %u of its lags not their pitch's\n",
+                    static_cast<double>(got.period), static_cast<unsigned>(wrong));
+    }
+
     /// The interval between two periods, in cents, without the maths library's logarithm: the first
     /// term of its series, right to a part in a million of intervals this small.
     double cents_between(double a, double b) {
@@ -1733,7 +1784,7 @@ namespace {
         std::vector<float> out(chain.max_outputs_for(call));
         chain_run          found;
         chain.reset(held->state);
-        const auto& tap   = chain.template stage<detector>();
+        const auto& tap   = catenae::stage<detector>(chain);
         const auto& state = chain.template stage_state<detector>(held->state);
         for (std::size_t at = 0; at < in.size(); at += call) {
             const std::size_t frames = std::min(call, in.size() - at);
@@ -1794,7 +1845,7 @@ namespace {
         std::printf(
             "[ measured ] yin by 4, four seconds: %u results and %u gone before a call of 512 frames returned, %u "
             "in calls of 480\n",
-            wide.ready, wide.lost, hop.lost);
+            static_cast<unsigned>(wide.ready), static_cast<unsigned>(wide.lost), static_cast<unsigned>(hop.lost));
         EXPECT_EQ(wide.ready, 400U);
         EXPECT_EQ(wide.lost, 25U);
         EXPECT_EQ(hop.ready, 400U);

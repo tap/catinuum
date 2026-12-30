@@ -11,7 +11,7 @@
 // formatted print links software double of its own. Built a second time with the sample type a
 // double, it is the gate's proof: where double is software that image is refused, so the gate
 // reads the detector's path where it is.
-// @relation(CTN-YIN-018, scope=line)
+// @relation(CTN-YIN-002, CTN-YIN-018, scope=line)
 
 #include <array>
 #include <cstddef>

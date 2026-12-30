@@ -44,11 +44,15 @@ to 880 Hz. *The room* is a synthetic one of 6 x 4.5 x 3 m, made by Allen and Ber
 pp. 943-950), the sound 1 m from its source; its reverberation time is the one measured of it.
 
 The numbers quoted were measured before the detector was written, by the programs of
-``docs/sketches/yin/``: ``bash docs/sketches/yin/run.sh BUILD - PART`` prints a part again, and
-``docs/design/yin.md`` names the part beside each number. The battery measures each of them again
-on the detector, over fewer sounds of its own drawing, and prints what it reads in lines that open
-``[ measured ]``; so a run reads a figure near the one quoted and not the figure itself, and where
-the battery met what those programs did not, the requirement says that the battery read it. A
+``docs/sketches/yin/``: ``bash docs/sketches/yin/run.sh BUILD - PART``, with ``CATENAE_ROOT``
+naming a checkout of catenae at the pin, prints a part again, and ``docs/design/yin.md`` names the
+part beside each number. The battery measures most of them again on the detector, over fewer
+sounds of its own drawing, and prints what it reads in lines that open ``[ measured ]``; so a run
+reads a figure near the one quoted and not the figure itself, and where the battery met what those
+programs did not, the requirement says that the battery read it. What the battery does not run is
+those programs' alone: the reverberation times other than 0.38 s (CTN-YIN-020), the two lower
+fifths of 1,200 changes and the runs of results that agree (CTN-YIN-023, CTN-YIN-024), and the
+gliding tones and the aperiodicities against the dense search (CTN-YIN-042). A
 worst figure is the worst of the results that were run, and no bound. A bound stated in frames or
 cents is the worst measured, with margin, and the battery's own run sets it. Results are pinned
 with contraction off.
@@ -66,18 +70,21 @@ and ``aperiodicity``, and it is made from a ``yin_design<S, Longest>``, with ``d
 ``set_design()`` and ``from_spec()``. Each of seven things does not compile, with a message of its
 own, printed once: an ``S`` that is not ``float`` or ``double``; no channel; a ``Window`` that is
 not a whole number of ``Hop``, a ``Hop`` above it among them, or a ``Hop`` of 0; a ``Longest``
-under 3; a ``Longest`` above 2^24 frames; a ``Window`` under ``Longest``; and a ``Window`` above
+under 3; a ``Longest`` above 2^17 frames; a ``Window`` under ``Longest``; and a ``Window`` above
 2^31 frames. A ``yin_spec<S>`` and a ``yin_design<S, Longest>`` are refused in the detector's
-words, each for its ``S`` and the design for a ``Longest`` above 2^24 frames, and a tap of a
+words, each for its ``S`` and the design for a ``Longest`` above 2^17 frames, and a tap of a
 detector refused for its ``S`` or for having no channel prints that refusal alone. A ``Longest``
-of 3 compiles, and so do a ``Longest`` of 2^24 frames, a ``Hop`` equal to ``Window``, a ``Window``
+of 3 compiles, and so do a ``Longest`` of 2^17 frames, a ``Hop`` equal to ``Window``, a ``Window``
 equal to ``Longest`` and a ``Window`` of 2^31 frames.
 <<<
 RATIONALE: >>>
 The window is summed by hops. Under 3 no lag is left to search. A window shorter than the longest
 period can be wrong over part of a period, which is the paper's rule. Fixed point waits for a
-model of its own. A designer counts lags in the format, and ``float`` holds every whole number to
-2^24 and not the next, so past it a design's longest lag could round above the type's. The state
+model of its own. A period counts 32nds of a lag in the format: from a longest lag of 2^18 frames
+``float`` does not hold the half step past a lag's last 32nd, and a period could be the longest lag
+plus 1 itself; and at 2^21 frames the designer's four epsilons, relative, are a whole lag, so a
+pitch of 1 / n would not give the lag n. At 2^17 frames and under, both hold in either format, and
+the limit is one for both. The state
 counts frames in 32 bits, which a window of 2^31 frames fits, and the hop with it. A detector has
 a result a channel, so one of no channel has no result. ``Longest`` is the longest period, in frames, and none of the five arguments has
 a default, each being a count of frames whose sense is the caller's rate: the usual detector's
@@ -118,8 +125,11 @@ inside (0, 1), 0 and 1 each refused, or where ``lowest`` is above ``highest`` an
 not 0. Otherwise ``status::out_of_range`` where the lags are not 2 <= shortest < longest <=
 ``Longest``: a ``highest`` of 0.6, whose lag is 1; a ``lowest`` of half of 1 / ``Longest``, whose
 lag is twice the type's; and a ``lowest`` and a ``highest`` both 0.1, whose lags are both 10. An
-infinite ``lowest`` or ``highest`` is out of range, as any pitch whose lag the type does not hold,
-and an infinite threshold is an invalid argument. Any other spec makes a design.
+infinite ``highest`` is out of range, and so is an infinite ``lowest`` that the rule above does not
+refuse, as any pitch whose lag the type does not hold; so is a ``lowest`` or a ``highest`` above 0
+and under the format's smallest normal value, in a constant expression too. An infinite ``lowest``
+above a ``highest`` that is given is an invalid argument by the rule above, and so is an infinite
+threshold. Any other spec makes a design.
 <<<
 RATIONALE: >>>
 The members are asked first, since the lags are made from them. Rounding a ``lowest`` above its
@@ -156,12 +166,13 @@ at a lag where the sum is 0. A minimum is a lag whose d' is not above the d' of 
 and is below that of the lag after. Of the lags from the design's shortest to its longest that are
 minima of d' and lie under 1, the detector takes the first, the shortest lag, whose depth is under
 the threshold. The depth is the least value of the parabola through d' at the minimum and at the
-lags before and after it, held at 0 or more; the parabola's lowest place is held within half a lag
-of the minimum, and where the three values do not bend upward the depth is d' at the minimum.
+lags before and after it, held at 0 or more.
 <<<
 RATIONALE: >>>
 It is the first half of the paper's step 4, and the depth is the paper's own, of three values
-already at hand at each dip. Read by the sinc as the place is, every dip up to the one taken would
+already at hand at each dip. At a minimum the three values bend upward and the parabola's lowest
+place is within half a lag; rounding can put the place a last place past that, where it is held,
+which moves the depth by an epsilon at most. Read by the sinc as the place is, every dip up to the one taken would
 cost a search: in noise the worst call of 48 frames measured 96,774 instructions on the Cortex-M4F
 at -O3 and not 31,890.
 <<<
@@ -340,7 +351,7 @@ The period is that of the instant (``Window`` - 1 + period) / 2 frames before th
 the middle of the two stretches a result compares, and the chain's delay before that: within 2.5
 cents of the pitch there, and a glide's results within 0.15 cents of it on their mean. The bounds
 are the worst measured with margin: 1.22, 1.38 and 1.92 cents, and a mean of 0.10 cents in the
-battery's draws, where leaving the chain's delay out gives 0.17 to 0.36.
+battery's draws.
 <<<
 RATIONALE: >>>
 A pitch that moves is read well for its own instant and late for the caller's, and a result then
@@ -634,7 +645,8 @@ nine rates.
 <<<
 THEN: >>>
 From 800 to 2000 Hz, 7.3 to 19.6 % of results are gross, by rate, 70 to 188 of 960; below 800 Hz
-none is. These are counts of what was run, and bound nothing.
+none is. The battery, over 24 tones a rate, reads 12.5 to 21.3 %, 30 to 51 of 240. These are
+counts of what was run, and bound nothing.
 <<<
 RATIONALE: >>>
 Giving ``highest`` matters here: with it at 0, 7 of 24 such tones above 800 Hz were gross at 48
@@ -712,8 +724,8 @@ or, in the battery, of a period of 301 of the detector's frames, one lag past th
 <<<
 THEN: >>>
 It has no pitch, and its aperiodicity is 1.000 for a sine and for a saw in phase; with the
-partials' phases drawn, the battery read 0.980 in one window of 24 of a saw at 30 Hz and 0.998 of
-a saw of 301 frames. At 40 Hz itself, a period of the longest lag, the same tones are read. This
+partials' phases drawn, the battery read 0.980 in three results of 24 of a saw at 30 Hz, one
+window that comes again every ten hops, and 0.998 in one of 24 of a saw of 301 frames. At 40 Hz itself, a period of the longest lag, the same tones are read. This
 is measured at those five pitches, and bounds nothing.
 <<<
 RATIONALE: >>>
@@ -821,8 +833,7 @@ battery's noise gives 1.01 frames once in 834.
 RATIONALE: >>>
 The read has a corner at each whole lag, where equation 22's taper changes length, and the last
 parabola is taken across it. The 0.93 is a read with two lows within a lag of each other and of
-nearly one depth, which noise over a long period makes, in the battery's case in a window that
-lies wholly inside the tone and 6e-4 of the depth apart; the detector's halving takes the one and
+nearly one depth, which noise over a long period makes; the detector's halving takes the one and
 the search the other. So the period's promise is of its steps and their bits
 (CTN-YIN-006). The two never parted on whether there is a pitch, in 24,820 results, and their
 aperiodicities differed by at most 1.2e-15.

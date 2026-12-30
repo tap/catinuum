@@ -1,14 +1,17 @@
 # Copyright 2026 Timothy Place
 """StrictDoc's configuration for catinuum's requirements.
 
-    strictdoc export --config requirements/strictdoc_config.py --formats html,doxygen \
-        --output-dir build-docs/strictdoc requirements build-docs/reports
+    strictdoc export --config requirements/strictdoc_config.py --formats html \
+        --output-dir build-docs/strictdoc requirements build-docs/cited
 
-Run from the repository's root, as scripts/build_site.sh does. The first input is this folder,
-whose documents are the requirements; the second, a folder holding a GoogleTest report for each
-of the battery's images (`<image>.gtest.junit.xml`), is optional, and with it each requirement
-lists the results of the tests that cite it. The second is an input of its own because StrictDoc skips
-every path the repository's `.gitignore` names under the first, `build*/` among them. The tests
+Run from the repository's root, as ci.yml's checks job does. The first input is this folder,
+whose documents are the requirements; the second holds catenae's documents
+(`build-docs/cited/catenae`), for the `CAT-` a test here cites. When catinuum has a site,
+catenae's scripts/build_site.sh runs the export with the doxygen format too and a folder holding a
+GoogleTest report for each of the battery's images (`<image>.gtest.junit.xml`), with which each
+requirement lists the results of the tests that cite it. The second is an input of its own because
+StrictDoc skips every path the repository's `.gitignore` names under the first, `build*/` among
+them. The tests
 are read for their `@relation` markers from the repository's root, which is relative to the
 first input. StrictDoc writes the pages under `html/` and, under `doxygen/`, the tag file
 through which `@reqref` in a header links to a requirement. The version is pinned in
