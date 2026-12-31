@@ -52,8 +52,15 @@ result; the shared target `catinuum_c`, whose 79 exports `capi/exports.txt` pins
 (`tests/capi/test_capi.cpp`, each entry against its chain bit for bit, and the C11 `consumer.c`),
 which cites catenae's CAT-CAPI-001 to 007; and `notebooks/catinuum_py.py`, which loads it through
 catenae's bridge. A row added to the manifest is added to `capi/exports.txt` and run by the battery
-in the same change. What each part of that pull request chose is under `PLAN.md` section 2's table,
-in its own list.
+in the same change. The site's scaffold is written too: `guide/`, an mdBook as catenae's is
+(`book.toml`, catenae's theme, and under `src/` the About page, the chapter Pitch, a stub until it
+is written, and the Glossary), `docs/glossary.md`, the three rows the guide's Glossary prints
+(*lag*, *period*, *aperiodicity*), `docs/Doxyfile` and `docs/reference.md`, the reference and its
+main page, and `.github/workflows/docs.yml`, which builds the site by catenae's
+`scripts/build_site.sh` and keeps it as the run's artifact. A word the pages use in a fixed sense
+beyond catenae's gets its row in `docs/glossary.md` in the change that brings it, and a chapter is
+written by a spawned agent on the Fable model (catenae's D53). What each part of that pull request
+chose is under `PLAN.md` section 2's table, in its own list.
 
 ## How to work here
 
@@ -106,11 +113,19 @@ clang-format-18 --dry-run --Werror FILE...           # every .h and .cpp but doc
 clang-tidy-18 -p build-clang --quiet --warnings-as-errors='*' FILE
 python3 $C/ceilings.py docs --root . --check         # bench/README.md's table is bench/ceilings.json's
 
-mkdir -p build-docs/cited/catenae                    # StrictDoc's own reading of the requirements,
-cp ../catenae/requirements/*.sdoc ../catenae/requirements/*.sgra build-docs/cited/catenae/
-strictdoc export --config requirements/strictdoc_config.py --formats html \
-    --output-dir build-docs/strictdoc requirements build-docs/cited   # 0.33.0, catenae's pin
+cmake --build build --target catinuum_test_images    # the site: mdbook 0.4.40, doxygen and
+CATENAE_TESTS="$(cat build/catinuum_test_images.txt)" \
+    ../catenae/scripts/build_site.sh .               # strictdoc 0.33.0 (catenae's pin) on PATH
 ```
+
+The site is built into `build-docs/site`: the guide at its root, the reference under `api/` and
+the requirements under `requirements/`, catenae's beside catinuum's under
+`requirements/cited/catenae/`, with every warning an error and every link inside the site checked.
+With `CATENAE_TESTS` each requirement's page lists the results of the tests that cite it; without
+it the site is built all the same. The script reads catenae's requirements from the checkout
+`workshop.toml` names, `../catenae`, whatever `CATINUUM_CATENAE_ROOT` says, so that checkout is at
+the pin. `check_budgets.py` holds each page of `guide/src/` to 1,700 words, and `check_detail.py`
+reads the pages' fenced code.
 
 The library is headers alone, so the target `catinuum` is an interface library; its first compiled
 source makes it a static one (`CMakeLists.txt`). The battery is built with the test support catenae
@@ -158,9 +173,9 @@ ctest --test-dir build-size -L link_gate             # on an Arm key
 
 `.github/workflows/ci.yml` runs every leg, each at both levels and with the examples and the C ABI,
 with a nightly against catenae's `main`; `.github/workflows/bench.yml` counts the rows on catenae's
-six keys and measures the probes on the five under QEMU. There is no site yet, and no `docs.yml`:
-catenae's `scripts/build_site.sh` needs a guide and a Doxyfile, which come with the pages; until
-then the checks job runs StrictDoc's export alone.
+six keys and measures the probes on the five under QEMU; `.github/workflows/docs.yml` builds the
+battery's images and the site on every run and keeps the site as its artifact, unpublished, its
+gate `Docs gate`.
 
 ## Where things are
 
@@ -171,7 +186,9 @@ the bench's rows and probes run too (`pitch_tables.h`); `capi/` the C ABI (the m
 header, a definitions file a section, the exports' list and the version script), `tests/capi/` its
 battery and `notebooks/` the bridge that loads it; `bench/` the harness's workloads (`icount/`),
 probes (`probe/`) and records, with `bench/README.md`; `requirements/` the StrictDoc documents, with
-catenae's grammar and catinuum's configuration; `docs/design/` the designs a stage or an analyzer is
+catenae's grammar and catinuum's configuration; `guide/` the mdBook source (`guide/src/` its pages,
+`guide/theme/` catenae's theme), `docs/Doxyfile` the reference's, over the headers,
+`docs/reference.md` and `docs/glossary.md`; `docs/design/` the designs a stage or an analyzer is
 written from, `docs/audits/` their readings, `docs/sketches/` throwaway evidence;
 `cmake/catinuum_catenae.cmake` how catenae is found and held to the pin, `scripts/fetch_catenae.sh`
 what fetches it; `workshop.toml` the names catenae's source checks read this tree by; `NOTICE.md`

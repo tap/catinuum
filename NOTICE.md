@@ -19,6 +19,7 @@ was designed in catenae, as its decision D75, and moved here on 2026-12-30 (`PLA
 | `requirements/catenae.sgra` | `requirements/catenae.sgra` | `528ee164133f48bff138c20bc69da7ab097d2fd5`, the pin | Nothing: the requirements' grammar, which catinuum's documents import. |
 | `.clang-format`, `.clang-tidy`, `.gitignore` | The files of the same names | `528ee164133f48bff138c20bc69da7ab097d2fd5`, the pin | Nothing: catenae's, copied whole. |
 | `examples/flush_to_zero.h` | `examples/flush_to_zero.h` | `528ee164133f48bff138c20bc69da7ab097d2fd5`, the pin | Its include guard, `CATINUUM_EXAMPLES_FLUSH_TO_ZERO_H`. Nothing else, as catedyn carried it. |
+| `guide/theme/santafe.css`, `guide/theme/santafe.js` | `guide/theme/santafe.css`, `santafe.js` | `528ee164133f48bff138c20bc69da7ab097d2fd5`, the pin | Nothing: catenae's guide's theme, copied whole, the same bytes catedyn carries. |
 
 ## Written here from catedyn's and catenae's
 
@@ -27,12 +28,16 @@ at `eb3458563c921f3e0d09fae4729009f2bac6a765`), which took it of catenae's.
 
 | In catinuum | What it takes |
 |---|---|
-| `CMakeLists.txt`, `cmake/catinuum_catenae.cmake`, `scripts/fetch_catenae.sh` | catedyn's files of the same places (`cmake/catedyn_catenae.cmake`), their names changed: the build over a checkout of catenae at the pin, and the fetch by commit, checked against it. |
+| `CMakeLists.txt`, `cmake/catinuum_catenae.cmake`, `scripts/fetch_catenae.sh` | catedyn's files of the same places (`cmake/catedyn_catenae.cmake`), their names changed: the build over a checkout of catenae at the pin, the fetch by commit, checked against it, and the target and the list of the battery's images that the site runs. |
 | `include/catinuum/namespace.h` | The form of catedyn's `include/catedyn/namespace.h` and of catenae's `tests/consumer/include/outside/namespace.h`: the macros over `CATENAE_CHECKS_NAMESPACE`, with `using catenae::operator|;`. |
 | `workshop.toml` | catedyn's, its four tables, with catinuum's names; its `[ceilings]` names catenae alone among the libraries, catinuum compiling no source yet, and its `[public_surface]` lists `capi` too. |
 | `tests/CMakeLists.txt`, `tests/link/`, `tests/fixtures/` | The pattern of catedyn's link cases and of catenae's `tests/consumer/` (`link/calls_trim_word.cpp` and its `CMakeLists.txt`): an object at each level linked into a probe at each level, here over a function of the battery's own. The link gate over the detector's image is as catenae's `tests/consumer/` runs `scripts/link_gate.py` on its probe, with the proof on an image that must be refused as catedyn's `bench/CMakeLists.txt` has it; the image itself follows part 2 of the sketch's `yin_main.cpp`. |
-| `requirements/strictdoc_config.py` | catenae's, its project's name written again for catinuum. |
-| `.github/workflows/ci.yml` | catedyn's legs, their install steps and the Hexagon toolchain's pin, which are catenae's, without its notebooks job. Its StrictDoc step installs as catedyn's `docs.yml` does and exports as catenae's `scripts/build_site.sh` does. |
+| `requirements/strictdoc_config.py`, `docs/Doxyfile`, `guide/book.toml` | catedyn's, which are catenae's, their project's name, inputs and site path written again for catinuum; the Doxyfile reads no register of assumptions, catinuum having none. |
+| `docs/reference.md` | catedyn's `docs/reference.md`, the reference's main page, written again for catinuum's analyzers. |
+| `docs/glossary.md`, `guide/src/glossary.md` | The form of catedyn's pair, the rows under an anchor that the guide's page includes, and of the rows of catenae's `docs/contracts/glossary.md`. The three rows are catinuum's own, written from `docs/design/yin.md` and the detector's card. |
+| `guide/src/SUMMARY.md`, `guide/src/about.md` | The form of catedyn's `guide/src/SUMMARY.md` and `about.md`, and some of the second's wording: what of catenae's guide a reader is taken to know, and the three steps of a page. |
+| `.github/workflows/ci.yml` | catedyn's legs, their install steps and the Hexagon toolchain's pin, which are catenae's, without its notebooks job. |
+| `.github/workflows/docs.yml` | catedyn's `docs.yml` whole, its names changed: its pins of mdBook and StrictDoc and its steps are catenae's `.github/workflows/docs.yml`'s, building the site over this tree with catenae's `scripts/build_site.sh`, kept as an artifact and not published. |
 | `.github/workflows/bench.yml` | catedyn's `bench.yml` whole, its names changed; its keys, toolchains, counting plugin and plugin-enabled `qemu-hexagon` are catenae's `bench.yml`'s. |
 | `bench/CMakeLists.txt`, `bench/README.md` | catedyn's `bench/CMakeLists.txt`: its two functions, a row's and a probe's, its link-stage gate and the gate's proof on an image that must be refused, their names changed. The README's section on the probes and their ceilings follows catedyn's `bench/README.md`. |
 | `bench/icount/yin_main.cpp` | The form of catedyn's rows (`bench/icount/gate_main.cpp`: the counted function, the fold, the line a row prints), over the workload of the sketch's `docs/sketches/yin/yin_main.cpp`: its calls, its noise generator and its markers, written again over the library's detector. |

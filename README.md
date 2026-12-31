@@ -11,8 +11,10 @@ design, [`docs/design/yin.md`](docs/design/yin.md): `yin<S, Ch, Longest, Hop, Wi
 probe set ([`bench/`](bench/README.md)). Its pages are under way: the example is
 [`examples/pitch.h`](examples/pitch.h), the chain that stands ahead of the detector at a host's
 rate, and [`examples/pitch.cpp`](examples/pitch.cpp), a host that picks it and prints the pitch in
-hertz; and the same chains are a C ABI ([`capi/catinuum_c.h`](capi/catinuum_c.h), the shared target
-`catinuum_c`), which a notebook loads. Fixed point follows. [`PLAN.md`](PLAN.md) says what is decided.
+hertz; the same chains are a C ABI ([`capi/catinuum_c.h`](capi/catinuum_c.h), the shared target
+`catinuum_c`), which a notebook loads; and the site is scaffolded, a guide ([`guide/`](guide/src/about.md)),
+a reference and the requirements' pages, built by catenae's `scripts/build_site.sh` and not
+published yet. Fixed point follows. [`PLAN.md`](PLAN.md) says what is decided.
 After the detector: pitch shifting and time stretching, of
 which TD-PSOLA and a phase vocoder are named and neither is designed.
 

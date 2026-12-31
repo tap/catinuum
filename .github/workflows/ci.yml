@@ -12,10 +12,11 @@ name: CI
 # of its exports), and a cross leg its objects, so that every target's sizes are held to the
 # manifest's capacities.
 #
-# The checks job runs catenae's source checks over this tree (workshop.toml), the requirements'
-# trace, StrictDoc's own reading of them, clang-format over every file and clang-tidy over every
-# unit, the examples' and the bench's among them, and holds the ceilings' table of bench/README.md to
-# its record. The bench's counts and sizes are bench.yml's.
+# The checks job runs catenae's source checks over this tree (workshop.toml), the guide's pages
+# among what they read, the requirements' trace, clang-format over every file and clang-tidy over
+# every unit, the examples' and the bench's among them, and holds the ceilings' table of
+# bench/README.md to its record. The bench's counts and sizes are bench.yml's, and StrictDoc's own
+# reading of the requirements is docs.yml's, which builds the site.
 #
 # The nightly builds Linux GCC 13 and Clang 18 at both levels against catenae's main, off the
 # pin (-DCATINUUM_CHECK_PIN=OFF), so that a change to catenae that breaks catinuum is seen before
@@ -294,10 +295,10 @@ jobs:
       - name: The umbrella header includes every public header
         if: ${{ !cancelled() }}
         run: python3 ../catenae/scripts/check_umbrella.py --root .
-      - name: catenae's public surface alone
+      - name: catenae's public surface alone (the code, and the guide's listings)
         if: ${{ !cancelled() }}
         run: python3 ../catenae/scripts/check_detail.py --root .
-      - name: The length budgets (header comments, the README)
+      - name: The length budgets (header comments, the README, the guide's pages)
         if: ${{ !cancelled() }}
         run: python3 ../catenae/scripts/check_budgets.py --root .
       - name: The ceilings' table is bench/ceilings.json's
@@ -308,24 +309,6 @@ jobs:
         run: |
           python3 ../catenae/scripts/check_requirements.py --root . --checkout CAT=../catenae --trace trace.md
           { echo "### The requirements trace"; echo; cat trace.md; } >> "$GITHUB_STEP_SUMMARY"
-      # There is no site yet (PLAN.md, section 2), so no docs.yml reads the requirements with
-      # StrictDoc itself: the trace above is catenae's own parser. This is the export alone, as
-      # catenae's scripts/build_site.sh runs it, with catenae's documents beside catinuum's for the
-      # requirements of catenae's that a test here cites.
-      - name: StrictDoc reads the requirements (a warning is an error)
-        if: ${{ !cancelled() }}
-        shell: bash
-        run: |
-          python3 -m venv "$RUNNER_TEMP/strictdoc"
-          "$RUNNER_TEMP/strictdoc/bin/pip" install --quiet -r ../catenae/tools/strictdoc/requirements.txt
-          mkdir -p build-docs/cited/catenae
-          cp ../catenae/requirements/*.sdoc ../catenae/requirements/*.sgra build-docs/cited/catenae/
-          "$RUNNER_TEMP/strictdoc/bin/strictdoc" export --config requirements/strictdoc_config.py --formats html \
-            --output-dir build-docs/strictdoc requirements build-docs/cited 2>&1 | tee build-docs/strictdoc.log
-          if grep -qiE '\b(warning|error)\b' build-docs/strictdoc.log; then
-            echo "::error::StrictDoc reported a warning or an error"
-            exit 1
-          fi
       - name: clang-tidy (every finding an error)
         if: ${{ !cancelled() }}
         run: |
