@@ -34,10 +34,11 @@
 // the figure the design's section 10 has. Each result's period and aperiodicity go through an
 // FNV-1a-64 fold, so the checksum is a bit-exact fingerprint of what the detector read. A row prints
 // ok=1 only when it made its 40 results and heard what it is said to hear: in noise no result a
-// pitch; on the tone each of the last sixteen results, the ones the counted calls make, within 0.2
-// of 54.5 frames; in the noise that comes again each of those within 0.05 of 299 frames. The chain's
-// output goes to a buffer that is static and never cleared, as the design's workload has it, so no
-// counted call pays for the harness's own storage.
+// pitch and each at an aperiodicity under 1, which silence reads as exactly 1; on the tone each of
+// the last sixteen results, the ones the counted calls make, within 0.2 of 54.5 frames; in the
+// noise that comes again each of those within 0.05 of 299 frames. The chain's output goes to a
+// buffer that is static and never cleared, as the design's workload has it, so no counted call
+// pays for the harness's own storage.
 
 #include <array>
 #include <cinttypes>
@@ -164,7 +165,7 @@ namespace {
         return !settled || (read.period > 298.95f && read.period < 299.05f);
 #else
         static_cast<void>(settled);
-        return read.period <= 0.0f && read.period >= 0.0f;
+        return read.period <= 0.0f && read.period >= 0.0f && read.aperiodicity < 1.0f;
 #endif
     }
 

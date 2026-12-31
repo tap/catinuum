@@ -106,9 +106,10 @@ are not the maintainer's choices either:
 - **The design's stop on a result's bits between two keys is read of the battery's build.** Its
   section 15 stops the work where a result's bits differ between two keys. The detector's bits are
   pinned with contraction off, and there the pins are one value on every leg; built that way the
-  rows print one checksum on every key. As the bench builds them a row's checksum is one value on
-  the host and the soft-float M4 and another where the unit fuses a multiply and an add. That is
-  taken as this choice of build and not as the stop. Building the rows with contraction off, as the
+  rows print one checksum on every key. As the bench builds them a row's checksum is its key's
+  own: the host and the soft-float M4 print one value, and a key whose unit fuses a multiply and an
+  add may print another, the M55 not the M4F's. That is taken as this choice of build and not as the
+  stop. Building the rows with contraction off, as the
   battery is built, would make the checksums one and the counts those the design's stop compares.
 - **A row checks what it hears.** `ok=1` asks that the row made its 40 results and that they are
   what the row is said to hear (`bench/README.md`): the record holds counts and no checksum, so

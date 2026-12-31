@@ -22,7 +22,7 @@ chain's low-pass is a constant, `bench/pitch_tables.h`, which `tests/test_pitch_
 against catenae's designer: that designer works in double, and the probe below must not link it.
 Each result's period and aperiodicity go through an FNV-1a-64 fold, the row's checksum. A row
 prints `ok=1` only when it made its 40 results and heard what the table says: in noise no result a
-pitch; on the tone each of the last sixteen results within 0.2 of 54.5 frames; in the noise that
+pitch and each at an aperiodicity under 1, which silence reads as exactly 1; on the tone each of the last sixteen results within 0.2 of 54.5 frames; in the noise that
 comes again each of those within 0.05 of 299 frames. The record holds counts and no checksum, so
 this is what stops a row that no longer hears its signal.
 
