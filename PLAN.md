@@ -233,8 +233,10 @@ The site (`guide/`, `docs/Doxyfile`, `docs/reference.md`, `docs/glossary.md`,
   the same bytes catedyn carries.
 - **The book is About this guide, Pitch and the Glossary.** The About page says what catinuum is,
   which of catenae's pages a reader is taken to know (Meters and the analyzer contract first), and
-  that the guide starts at Pitch. Its sentence on the three steps of a page is catenae's rule for a
-  chapter, which catinuum adopts (section 3).
+  that the guide starts at Pitch. Its sentence on the three steps of a page is catedyn's About
+  page's, from catenae's rule for a chapter (catenae's `PLAN.md` section 11.3). The design's place
+  for the page, after Loudness and true peak (its section 11.2), is a place in catenae's guide and
+  went with the detector's move (P2); here Pitch opens catinuum's own book.
 - **The glossary's three rows stand in one table, Pitch**, each written from the design's sections
   3 to 5, the header's card and the requirements' words (CTN-YIN-004 to 008). *Dip* and *depth* are
   said inside the rows of *lag* and *aperiodicity* and have no row of their own: the design names
