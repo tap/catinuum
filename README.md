@@ -19,8 +19,8 @@ by catenae's `scripts/build_site.sh` and not published yet. Fixed point follows.
 After the detector: pitch shifting and time stretching, of
 which TD-PSOLA and a phase vocoder are named and neither is designed.
 
-catinuum builds against a checkout of catenae, and is a library like any other written on it: it
-meets catenae's public contracts and uses nothing private to it.
+catinuum builds against a checkout of catenae, and is one of its *companion libraries*. Like any
+library built on catenae, it meets catenae's public contracts and uses nothing private to it.
 
 ```sh
 scripts/fetch_catenae.sh                         # catenae at the pin, into ../catenae

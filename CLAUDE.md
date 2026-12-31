@@ -4,11 +4,12 @@ Guidance for Claude Code when working in this repository.
 
 ## What this is
 
-**catinuum**: pitch and time for audio, written on [catenae](https://github.com/tap/catenae):
-analyzers that measure a pitch, and processes that change a pitch or a duration. `PLAN.md` is the
-specification: its section 1 is what the maintainer decided, its section 2 how catedyn is built, which
-is catinuum's by his word (P6), and under its table what its pull requests chose, which is
-**not his choice**, its section 3 the rules of catenae's, and its section 7 the roadmap. catenae's `PLAN.md` holds the decisions the library came from (D73, D75).
+**catinuum**: pitch and time for audio, a companion library built on
+[catenae](https://github.com/tap/catenae): analyzers that measure a pitch, and processes that change
+a pitch or a duration. `PLAN.md` is the specification: its section 1 is what the maintainer decided,
+its section 2 how catedyn is built, which is catinuum's by his word (P6), and under its table what
+its pull requests chose, which is **not his choice**, its section 3 the rules of catenae's, and its
+section 7 the roadmap. catenae's `PLAN.md` holds the decisions the library came from (D73, D75).
 
 **The detector is built**, catinuum's first pull request: YIN, a pitch detector,
 `yin<S, Ch, Longest, Hop, Window>` in `float` and `double` (`include/catinuum/yin.h`, its kernel

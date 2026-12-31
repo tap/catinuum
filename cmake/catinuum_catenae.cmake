@@ -1,6 +1,6 @@
 # Copyright 2026 Timothy Place
 #
-# catenae, which catinuum is written on, from a checkout at the commit catenae.pin names, as catedyn
+# catenae, which catinuum is built on, from a checkout at the commit catenae.pin names, as catedyn
 # takes it (its cmake/catedyn_catenae.cmake, by catenae's docs/design/breakout.md, E26), which is the
 # maintainer's choice for catinuum too (PLAN.md, P6). No submodule and no FetchContent:
 #

@@ -1,9 +1,9 @@
 # catinuum: the plan
 
-catinuum is pitch and time for audio, written on [catenae](https://github.com/tap/catenae):
-analyzers that measure a pitch, and processes that change a pitch or a duration. It is a library
-like any other written on catenae, as `tap/catedyn` and `tap/cat-af` are: it meets catenae's public
-contracts and uses nothing private to it. Its namespace is `catinuum::`.
+catinuum is pitch and time for audio, built on [catenae](https://github.com/tap/catenae): analyzers
+that measure a pitch, and processes that change a pitch or a duration. It is one of catenae's
+*companion libraries*, as `tap/catedyn` and `tap/cat-af` are, and like any library built on catenae
+it meets catenae's public contracts and uses nothing private to it. Its namespace is `catinuum::`.
 
 This file says what is decided for catinuum, and, apart from that, what its pull requests
 chose where catedyn's way did not settle it. catenae's `PLAN.md` holds the decisions this library came
