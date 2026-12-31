@@ -164,8 +164,13 @@ The example (`examples/pitch.h`, `pitch.cpp`):
   such a sawtooth aliases at the lower rates, and the reading is then the aliases' as much as the
   detector's. Each partial is a point turned by its angle in float, so no frame calls the maths
   library.
-- **What it checks**: over each sound's second half, the tone within 0.1 Hz of 220, noise and
-  silence with no pitch, and silence at an aperiodicity of exactly 1; and that 16 kHz has no chain.
+- **What it checks**: over each sound's second half, the tone within 0.1 Hz of 220 and its level
+  between -20.5 and -18.5 dBFS, noise and silence with no pitch, and silence at an aperiodicity of
+  exactly 1 and no energy; that at least 8 results of each sound were judged, so that a detector
+  that gave none does not pass; and that 16 kHz has no chain. `pitch.h` holds by `static_assert`
+  what no reading shows: the factor of each of the nine rates, and the lags the example's detector
+  searches, 5 to 300. That the chain has its low-pass and its `sanitize` is held by the C ABI's
+  battery and `tests/test_pitch_tables.cpp`.
 - **`examples/flush_to_zero.h` is catenae's, carried**, as catedyn carried it: the chain's filters
   are recursive, and at the audit level they stop a thread that does not flush subnormals where the
   build says it does.

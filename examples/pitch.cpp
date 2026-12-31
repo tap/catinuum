@@ -95,6 +95,10 @@ namespace {
     // ANCHOR_END: pick
 
     constexpr float k_pitch = 220.0f; ///< the tone's pitch, in hertz
+    constexpr float k_level = -19.5f; ///< its level at the detector, in dBFS, within a decibel
+
+    /// The fewest results of a sound that are judged: a tenth of a second holds nine or ten hops.
+    constexpr std::size_t k_least_judged = 8;
 
     /// The rates the program's host is given, one a factor.
     constexpr std::array<std::uint32_t, 5> k_rates{24000, 32000, 48000, 96000, 192000};
@@ -152,14 +156,16 @@ namespace {
     }
 
 
-    /// Whether a result is what its sound should read: the tone within a tenth of a hertz of its
-    /// pitch, noise and silence with none, and silence at an aperiodicity of 1.
+    /// Whether a result and the level beside it are what their sound should read: the tone within a
+    /// tenth of a hertz of its pitch and a decibel of its level, noise and silence with no pitch, and
+    /// silence at an aperiodicity of 1 and no energy.
     bool as_played(const heard& now, std::size_t sound, float rate, std::size_t factor) noexcept {
         const float pitch = example::hertz(now.pitch.period, rate, factor);
         if (sound == 0) {
-            return pitch > k_pitch - 0.1f && pitch < k_pitch + 0.1f;
+            const float level = example::level_t::dbfs(now.energy);
+            return pitch > k_pitch - 0.1f && pitch < k_pitch + 0.1f && level > k_level - 1.0f && level < k_level + 1.0f;
         }
-        return pitch <= 0.0f && (sound == 1 || now.pitch.aperiodicity >= 1.0f);
+        return pitch <= 0.0f && (sound == 1 || (now.pitch.aperiodicity >= 1.0f && now.energy <= 0.0f));
     }
 
 
@@ -181,14 +187,17 @@ namespace {
         chain.reset();
         std::printf("%6lu Hz, by %lu:\n", static_cast<unsigned long>(rate), static_cast<unsigned long>(chain.factor));
         for (std::size_t sound = 0; sound < k_sounds.size(); ++sound) {
+            std::size_t judged = 0;
             for (std::size_t call = 0; call < calls; ++call) {
                 fill(from, sound, in);
                 const heard now = chain.callback(in);
                 if (now.results != last.results && call >= calls / 2) {
                     ok = ok && as_played(now, sound, hz, chain.factor);
+                    ++judged;
                 }
                 last = now;
             }
+            ok               = ok && judged >= k_least_judged;
             const auto pitch = static_cast<double>(example::hertz(last.pitch.period, hz, chain.factor));
             const auto depth = static_cast<double>(last.pitch.aperiodicity);
             const auto level = static_cast<double>(example::level_t::dbfs(last.energy));

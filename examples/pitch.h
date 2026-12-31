@@ -46,6 +46,8 @@ namespace example {
     using level_t = catenae::rms_meter<float, 1, detector_t::hop_frames, detector_t::window_frames>;
     // ANCHOR_END: detector
 
+    static_assert(detector.design().shortest() == 5 && detector.design().longest() == 300);
+
     // ANCHOR: chain
     /// The chain at a host's rate of `Factor` times the detector's, 2, 3, 4, 8 or 16. `sanitize`
     /// keeps a sample that is not finite out of the recursive filters, where it would stay until a
@@ -99,6 +101,12 @@ namespace example {
     }
 
     // ANCHOR_END: rate
+
+    // Every rate a chain serves, and two that none does.
+    static_assert(factor_at(22050) == 2 && factor_at(24000) == 2 && factor_at(32000) == 3);
+    static_assert(factor_at(44100) == 4 && factor_at(48000) == 4 && factor_at(88200) == 8 && factor_at(96000) == 8);
+    static_assert(factor_at(176400) == 16 && factor_at(192000) == 16);
+    static_assert(factor_at(16000) == 0 && factor_at(22049) == 0);
 
 } // namespace example
 
