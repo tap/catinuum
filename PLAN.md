@@ -287,6 +287,38 @@ The site (`guide/`, `docs/Doxyfile`, `docs/reference.md`, `docs/glossary.md`,
   wants catenae at the pin beside the tree, as `scripts/fetch_catenae.sh` puts it and `docs.yml`
   has it.
 
+The chapter (`guide/src/pitch.md`, and the two parts of `examples/pitch.cpp` it brought):
+
+- **What one would naturally write is compiled in the example**, as catedyn's Dynamics page
+  includes its two mono compressors from `dynamics.cpp`: `naive_period()`, the lag from 23 to 1200
+  frames at which a window of 1440 frames at 48 kHz differs least from itself, by the sum of
+  squares. The program gives it its own tone of 220 Hz, prints the lag it takes, 1091 frames, five
+  periods, and the terms it summed, which the function counts, and asks that the lag is that one:
+  the tone's period is 218.18 frames and five of them lie nearer a whole lag than one does, by a
+  factor of four in the difference, so the reading is the same on every leg that was run. No
+  instruction count of it is given, since none was measured on a target.
+- **A design set between calls is in the example too**, since the page shows it as compiled code:
+  `for_a_voice()`, a design for 80 to 1000 Hz made in `float` where the host learns its rate and
+  set by `apply_design<detector_t>()` into the host's own copy of the chain by 4. The program asks
+  that the design searches lags 12 to 150 and that every result after it is still the tone's.
+- **The page's sections.** The three steps, the third in seven parts (the first dip, the chain, the
+  chain for a rate, a result every hop, the instant a result is of, a new design, a callback's
+  cost), then "What it does not do" and the reference, where catenae's pages have "What was given
+  up". It shows four of the notebook's five figures; the aperiodicity's is in the notebook alone,
+  its two medians quoted.
+- **Where each number is from.** The naive reading and the lines of output are the example's on
+  x86-64 Linux with GCC 13; the instant's three ages, the range's two ends, the tones read as
+  fractions and the tone over noise are the requirements' (CTN-YIN-015, 029, 034, 036); the cost is
+  `bench/baselines.json`'s `callmax_pitch_f32` and `bench/ceilings.json`'s `sizeof.state` and
+  `stack.process.measured`; every other number is the notebook's. Where the design's prose has
+  another figure for the same thing, the page has the notebook's, which is the battery's.
+- **The cost is the call that ends a hop**, and no count of a frame: the row counted whole holds
+  start-up and the calls that fill the window, and a frame's count with the window full is the
+  design's, in no record.
+- **Two notes at once** is said to be not measured, as the design's section 16 says of two notes
+  held together, and the reader is sent to the change of note, the one case of a window that holds
+  two.
+
 ## 3. The rules, as catedyn adopts them
 
 By P6 and row O4. catenae's decisions by name, as catenae's `PLAN.md` words them, with
@@ -330,8 +362,9 @@ compile-fail cases (`tests/compile_fail/yin_*.cpp`), the link cases (`tests/link
 of `tests/fixtures/`) and, on the Cortex-M legs, the link gate over a `float` detector's image.
 `examples/` is what the pages include: `pitch.h`, the chain ahead of the detector at its five
 factors, with a level meter beside the detector, the factor a rate takes and a period as hertz;
-`pitch.cpp`, a host that picks the chain for its rate and prints what it reads, which CTest runs on
-every leg (`example.pitch`); `pitch_tables.h`, the chain's low-pass as a table, which
+`pitch.cpp`, a host that picks the chain for its rate and prints what it reads, with what one would
+write first, the lag of a window's least difference, read beside it, and a design made at run time
+and set between calls, which CTest runs on every leg (`example.pitch`); `pitch_tables.h`, the chain's low-pass as a table, which
 `tests/test_pitch_tables.cpp` checks; and `flush_to_zero.h`, what a host does once on its audio
 thread. `capi/` is the C ABI, catenae's machinery over catinuum's manifest under the prefix
 `catinuum_c_`: `catinuum_manifest.h`, one section, `pitch`, of eight entries (the example's chain at
@@ -346,8 +379,9 @@ the Pitch page's measurement record, which draws its five figures (`guide/src/fi
 (`icount/yin_main.cpp`), the probe set `yin` (`probe/yin_probe.cpp`), both over that table, their
 records (`baselines.json`, `ceilings.json`) and `README.md`, which says what each row runs and names
 the Bench run a record was copied from. `guide/` is the guide, an mdBook as catenae's is:
-`book.toml`, the theme, and under `src/` the About page, the chapter Pitch (`pitch.md`, a stub until
-its part of the third pull request) and the Glossary, which prints the rows of `docs/glossary.md`
+`book.toml`, the theme, and under `src/` the About page, the chapter Pitch (`pitch.md`, its
+listings `examples/pitch.h`'s and `pitch.cpp`'s, its numbers the notebook's, the bench's records'
+and the requirements') and the Glossary, which prints the rows of `docs/glossary.md`
 (*lag*, *period*, *aperiodicity*). `docs/Doxyfile` is the reference's, over `include/`,
 `docs/reference.md`, its main page, and the glossary. The site is the three together, the guide at
 its root, the reference under `api/` and the requirements under `requirements/`, built by catenae's
@@ -431,7 +465,7 @@ first pull request's choice (section 2):
 |---|---|---|
 | 1 | **The detector in `float` and `double`**: the header and its kernel, the requirements, the battery, on the build this file describes, with the link gate over the detector's own image (CTN-YIN-018). Without the ratchet and the probe set. | Done: pull request 1. |
 | 2 | **The ratchet's rows and the probe set**: the detector's counted workloads, and the probe set `yin`, the chain by 4 with a design made at run time, with its ceilings and `link_gate.YinImageHasNoSoftwareDouble` over it (the design's section 11.2). | Done: pull request 2. Its baselines and ceilings are its own Bench run's, 52885209560. |
-| 3 | **The pages**: the example, the C ABI's section, the notebook, the guide's page and the glossary's rows (*lag*, *period*, *aperiodicity*), with the site. | Under way. The example is written: `examples/pitch.h` and `pitch.cpp`, with the low-pass's table moved beside them, built and run on every leg. The C ABI's section is written: `capi/pitch.cpp` over `capi/catinuum_manifest.h`, the shared target `catinuum_c`, its battery (`tests/capi/`) and the bridge's `notebooks/catinuum_py.py`. The notebook is written: `notebooks/pitch.ipynb`, its five figures and its job in `ci.yml`. The site's scaffold is written: the guide's book with its About page and its Glossary, the glossary's three rows (`docs/glossary.md`), the reference's `docs/Doxyfile` and main page, and `.github/workflows/docs.yml`, which builds the site; the chapter, `guide/src/pitch.md`, is a stub until it is written. |
+| 3 | **The pages**: the example, the C ABI's section, the notebook, the guide's page and the glossary's rows (*lag*, *period*, *aperiodicity*), with the site. | Written, in the third pull request. The example is written: `examples/pitch.h` and `pitch.cpp`, with the low-pass's table moved beside them, built and run on every leg. The C ABI's section is written: `capi/pitch.cpp` over `capi/catinuum_manifest.h`, the shared target `catinuum_c`, its battery (`tests/capi/`) and the bridge's `notebooks/catinuum_py.py`. The notebook is written: `notebooks/pitch.ipynb`, its five figures and its job in `ci.yml`. The site's scaffold is written: the guide's book with its About page and its Glossary, the glossary's three rows (`docs/glossary.md`), the reference's `docs/Doxyfile` and main page, and `.github/workflows/docs.yml`, which builds the site. The chapter is written: `guide/src/pitch.md`, Pitch, with two parts of `examples/pitch.cpp` it includes, the first thing one would write and a design set between calls. |
 | 4 | **Fixed point**, after a model and the maintainer's reading of it. | |
 
 After the detector: **pitch shifting and time stretching**. TD-PSOLA and a phase vocoder are named

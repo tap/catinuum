@@ -33,13 +33,16 @@ taken from a local run**: `bench/baselines.json` and `bench/ceilings.json` are c
 artifacts of the Bench run that measured them, and `bench/README.md` names the run. What that pull
 request chose is under `PLAN.md` section 2's table too.
 
-**The pages are the third, under way** (the design's section 11.2), built in parts; fixed point is a
+**The pages are the third, written** (the design's section 11.2), built in parts; fixed point is a
 later pull request (`PLAN.md` section 7). The example is written: `examples/pitch.h`, the chain
 ahead of the detector as one variable template over its five factors, `example::pitch_by<Factor>`
 (`sanitize | iir_down_by | butterworth | tap{rms_meter} | tap{detector}`), the factor a host's rate
 takes (`factor_at()`) and a period as hertz (`hertz()`); and `examples/pitch.cpp`, a host that picks
 the chain for its rate by two function pointers and, in callbacks of 48 frames, reads the detector
-and the meter where a result is ready, over a tone, noise and silence at five rates. CTest runs it
+and the meter where a result is ready, over a tone, noise and silence at five rates; before them
+what one would write first, the lag of a window's least difference at 48 kHz (`naive_period()`),
+which reads the tone at a fifth of its pitch, and after them a design made at run time and set
+between calls (`for_a_voice()`). CTest runs it
 on every leg (`example.pitch`), judged by its `CATENAE_EXAMPLE_DONE ok=1` line. An example is
 written in the shortest forms the library has, names no decision and no section of a plan, and
 includes `flush_to_zero.h` where its chain has a recursive stage. The C ABI is written too
@@ -58,13 +61,16 @@ room and changes of note are the battery's, drawn again from the same xorshift, 
 those tests' signals changes it too. CI's notebooks job executes it again and compares. A row added
 to the manifest is added to `capi/exports.txt` and run by the battery in the same change. The site's
 scaffold is written too: `guide/`, an mdBook as catenae's is (`book.toml`, catenae's theme, and
-under `src/` the About page, the chapter Pitch, a stub until it is written, and the Glossary),
+under `src/` the About page, the chapter Pitch and the Glossary),
 `docs/glossary.md`, the three rows the guide's Glossary prints (*lag*, *period*, *aperiodicity*),
 `docs/Doxyfile` and `docs/reference.md`, the reference and its main page, and
 `.github/workflows/docs.yml`, which builds the site by catenae's `scripts/build_site.sh` and keeps
 it as the run's artifact. A word the pages use in a fixed sense beyond catenae's gets its row in
 `docs/glossary.md` in the change that brings it, and a chapter is written by a spawned agent on the
-Fable model (catenae's D53). What each part of that pull request chose is under `PLAN.md` section
+Fable model (catenae's D53). The chapter is written, `guide/src/pitch.md`: catenae's three steps,
+then what the detector does not do. Every listing is an anchor of `examples/pitch.h` or `pitch.cpp`,
+and every number is the notebook's, a record's of `bench/` or a requirement's, so a change to one
+of those is a change to the page. What each part of that pull request chose is under `PLAN.md` section
 2's table, in its own list.
 
 ## How to work here

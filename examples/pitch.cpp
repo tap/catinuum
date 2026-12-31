@@ -2,7 +2,8 @@
 /// @brief A host that learns its rate where it runs and picks pitch.h's chain for it: at five
 /// rates, one a factor, a sung-like tone of 220 Hz, then white noise, then silence, in callbacks of
 /// 48 frames; where the detector has a new result the host reads it and the level beside it, and
-/// prints the period as hertz (guide: Pitch).
+/// prints the period as hertz. Before them, what one would write first, over the same tone at 48 kHz:
+/// the lag where a window's difference function is least (guide: Pitch).
 //
 // Copyright 2026 Timothy Place
 
@@ -13,6 +14,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <limits>
 
 #include "catenae/compiler.h"
 #include "flush_to_zero.h"
@@ -156,6 +158,72 @@ namespace {
     }
 
 
+    // ANCHOR: naive
+    /// What one would write first, at a host's 48 kHz: the detector's window there, 30 ms, set
+    /// against itself at every lag from 23 frames to 1200, 2087 Hz down to 40 Hz, in one call.
+    constexpr std::size_t k_naive_window   = 1440;
+    constexpr std::size_t k_naive_shortest = 23;
+    constexpr std::size_t k_naive_longest  = 1200;
+    using naive_past                       = std::array<float, k_naive_longest + k_naive_window>;
+
+    /// What it reads, and the work it took.
+    struct naive_reading {
+        std::size_t   lag;   ///< where the difference function is least, in frames
+        std::uint32_t terms; ///< the squares summed
+    };
+
+
+    /// The lag at which the last `k_naive_window` frames differ least from the frames that lag
+    /// before them, by the sum of the squares of the differences.
+    naive_reading naive_period(const naive_past& past) noexcept {
+        naive_reading reading{0, 0};
+        float         least = std::numeric_limits<float>::max();
+        for (std::size_t lag = k_naive_shortest; lag <= k_naive_longest; ++lag) {
+            float difference = 0.0f;
+            for (std::size_t at = k_naive_longest; at < past.size(); ++at) {
+                const float step = past[at] - past[at - lag];
+                difference += step * step;
+                ++reading.terms;
+            }
+            if (difference < least) {
+                least       = difference;
+                reading.lag = lag;
+            }
+        }
+        return reading;
+    }
+
+    // ANCHOR_END: naive
+
+    /// The frames the naive reading is given: static, 10,560 bytes.
+    CATENAE_CONSTINIT naive_past s_past{};
+
+    /// The naive reading's host rate, in hertz, and the lag it takes of the program's tone there:
+    /// five periods of 218.18 frames, which fit whole lags better than one does.
+    constexpr std::uint32_t k_naive_rate = 48000;
+    constexpr std::size_t   k_naive_lag  = 1091;
+
+
+    /// The naive reading of the tone, printed: whether it is the fifth of the pitch.
+    bool first_attempt() noexcept {
+        source from = source_at(static_cast<float>(k_naive_rate));
+        buffer in{};
+        for (std::size_t at = 0; at < s_past.size(); at += in.size()) {
+            fill(from, 0, in);
+            for (std::size_t frame = 0; frame < in.size(); ++frame) {
+                s_past[at + frame] = in[frame];
+            }
+        }
+        const naive_reading reading = naive_period(s_past);
+        const auto          pitch   = static_cast<double>(k_naive_rate) / static_cast<double>(reading.lag);
+        std::printf(
+            "the least difference, at %lu Hz: a tone of 220 Hz at a lag of %lu frames, %.1f Hz, after %lu terms\n",
+            static_cast<unsigned long>(k_naive_rate), static_cast<unsigned long>(reading.lag), pitch,
+            static_cast<unsigned long>(reading.terms));
+        return reading.lag == k_naive_lag;
+    }
+
+
     /// Whether a result and the level beside it are what their sound should read: the tone within a
     /// tenth of a hertz of its pitch and a decibel of its level, noise and silence with no pitch, and
     /// silence at an aperiodicity of 1 and no energy.
@@ -213,6 +281,65 @@ namespace {
 
     // ANCHOR_END: host
 
+    // ANCHOR: design
+    /// A design for a voice, 80 to 1000 Hz, made where a host learns its rate and set between
+    /// calls. The chain is the host's own copy of the chain by 4: a constant's design does not
+    /// change. The designer works in float and can refuse, so its status is read first.
+    template <typename Chain>
+    bool for_a_voice(Chain& chain, float rate) noexcept {
+        const float at   = rate / 4.0f; // the detector's rate, in hertz
+        const auto  spec = catinuum::yin_spec<float>{}
+                              .with_lowest(catenae::cycles_per_sample(80.0f, at))
+                              .with_highest(catenae::cycles_per_sample(1000.0f, at));
+        const auto design = example::detector_t::design_type::from_spec(spec);
+        if (!design) {
+            return false;
+        }
+        catenae::apply_design<example::detector_t>(chain, *design);
+        return true;
+    }
+
+    // ANCHOR_END: design
+
+    /// The tone at 48 kHz through a host's own copy of the chain by 4, a tenth of a second under the
+    /// example's design and a tenth under the voice's: whether the new design searches lags 12 to
+    /// 150 and every result after it is still the tone's pitch.
+    bool redesigned() noexcept {
+        constexpr float                   rate   = 48000.0f;
+        constexpr std::size_t             calls  = 100;
+        auto                              chain  = example::pitch_by<4>;
+        auto&                             memory = s_memory<4>;
+        source                            from   = source_at(rate);
+        buffer                            in{};
+        std::array<float, k_callback / 4> decimated{};
+        bool                              ok      = true;
+        std::uint32_t                     results = 0;
+        float                             period  = 0.0f;
+        chain.reset(memory.state);
+        for (std::size_t call = 0; call < 2 * calls; ++call) {
+            if (call == calls) {
+                ok = for_a_voice(chain, rate);
+            }
+            fill(from, 0, in);
+            static_cast<void>(chain.process(memory, in, decimated));
+            const auto& detector = catenae::stage<example::detector_t>(chain);
+            const auto& pitch    = example::pitch_by_t<4>::stage_state<example::detector_t>(memory.state);
+            if (detector.results_ready(pitch) != results && call >= calls) {
+                period = detector.result(pitch)[0].period;
+                ok     = ok && example::hertz(period, rate, 4) > k_pitch - 0.1f
+                     && example::hertz(period, rate, 4) < k_pitch + 0.1f;
+            }
+            results = detector.results_ready(pitch);
+        }
+        const auto&         design   = catenae::stage<example::detector_t>(chain).design();
+        const std::uint32_t shortest = design.shortest();
+        const std::uint32_t longest  = design.longest();
+        std::printf("a design for 80 to 1000 Hz, set between calls: lags %lu to %lu, the tone %.2f Hz\n",
+                    static_cast<unsigned long>(shortest), static_cast<unsigned long>(longest),
+                    static_cast<double>(example::hertz(period, rate, 4)));
+        return ok && shortest == 12 && longest == 150;
+    }
+
 } // namespace
 
 
@@ -220,12 +347,13 @@ int main() {
 #if CATENAE_FLUSH_TO_ZERO
     example::flush_subnormals_on_this_thread(); // the audio thread's, before its first callback (AOU-008)
 #endif
-    bool ok = true;
+    bool ok = first_attempt();
     for (const std::uint32_t rate : k_rates) {
         ok = listen(rate) && ok;
     }
     // A rate that none of the five chains serves: the host is told, and runs nothing.
     ok = !listen(16000) && ok;
+    ok = redesigned() && ok;
     std::printf("CATENAE_EXAMPLE_DONE ok=%d\n", ok ? 1 : 0);
     return ok ? 0 : 1;
 }

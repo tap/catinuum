@@ -35,8 +35,11 @@ the target, measured, with the command that reproduces the number, and what the 
 does instead, as code that compiles. Every listing is included from an example the build
 compiles and the battery runs.
 
-- [Pitch](pitch.md). The guide starts here: the detector behind the chain that brings a
-  host's rate to its own, and what it reads, a period and an aperiodicity every hop.
+- [Pitch](pitch.md). The guide starts here: the lag of least difference, which reads a
+  tone at a fifth of its pitch; the detector behind the chain that brings a host's rate to
+  its own; what it reads, a period and an aperiodicity every hop, and the instant they
+  are of; a new design between calls; and what it gets wrong, a change of note and a
+  room first.
 - [Glossary](glossary.md). The words these pages use in a fixed sense beyond catenae's.
 
 The reference, with the detector's card, is at [api/](api/index.html), and the
