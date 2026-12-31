@@ -5,10 +5,10 @@ The ratchet's workloads, one binary per scenario, `catinuum_icount_<scenario>`, 
 six keys (`.github/workflows/bench.yml`), each gated against `bench/baselines.json` within
 `icount.py`'s tolerance, as catenae's ratchet gates its own and catedyn's gates catedyn's.
 
-**The pitch detector** (`icount/yin_main.cpp`), the four rows of the design's section 11.2
+**The pitch detector** (`icount/yin_main.cpp`), five rows, four of them the design's section 11.2
 (`docs/design/yin.md`). The detector is the usual one, `yin<float, 1, 300, 120, 360>`, its design a
 constant with a highest pitch of 0.175 cycles per sample; the chain by 4 is the one a host at 48 kHz
-puts ahead of it. The first four rows are the design's; the fifth came when fixed point was dropped
+puts ahead of it. The fifth came when fixed point was dropped
 (`PLAN.md`, P10). Each row is 400 calls from rest, 4,800 frames of the detector's and 40 results:
 
 | Row | What it runs |

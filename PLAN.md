@@ -410,7 +410,7 @@ target `catinuum_c` exports and nothing else. Its battery is `tests/capi/` (`tes
 entry against its chain bit for bit, and `consumer.c`, a C11 caller), and `notebooks/catinuum_py.py`
 loads the shared target through catenae's bridge for the executed notebook, `notebooks/pitch.ipynb`,
 the Pitch page's measurement record, which draws its five figures (`guide/src/figures/pitch/`).
-`bench/` is the harness, built with `-DCATINUUM_BUILD_BENCH=ON`: the ratchet's four rows
+`bench/` is the harness, built with `-DCATINUUM_BUILD_BENCH=ON`: the ratchet's five rows
 (`icount/yin_main.cpp`), the probe set `yin` (`probe/yin_probe.cpp`), both over that table, their
 records (`baselines.json`, `ceilings.json`) and `README.md`, which says what each row runs and names
 the Bench run a record was copied from. `guide/` is the guide, an mdBook as catenae's is:
