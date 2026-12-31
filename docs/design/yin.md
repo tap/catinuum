@@ -721,3 +721,10 @@ detector breaks, and the sections above are left as they were written.
 
 The tests that read them are the ones that cite each requirement
 (`python3 ../catenae/scripts/check_requirements.py --root .` lists them), in `catinuum_tests_yin`.
+
+## 18. Fixed point is dropped
+
+*Added in catinuum on 2026-12-31, the maintainer's choice of that day* (`PLAN.md`, P10), which ends
+Y7. Section 10's last paragraph and section 12's item 4 are left as they were written, and are not
+to be built. A host whose samples are fixed point converts them to `float` at the head of the
+detector's chain.

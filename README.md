@@ -15,7 +15,8 @@ hertz; the same chains are a C ABI ([`capi/catinuum_c.h`](capi/catinuum_c.h), th
 `catinuum_c`), which the executed notebook [`notebooks/pitch.ipynb`](notebooks/pitch.ipynb) measures
 and draws; and the site is a guide ([`guide/`](guide/src/about.md)), whose chapter
 [Pitch](guide/src/pitch.md) is the place to start, a reference and the requirements' pages, built
-by catenae's `scripts/build_site.sh` and not published yet. Fixed point follows. [`PLAN.md`](PLAN.md) says what is decided.
+by catenae's `scripts/build_site.sh` and not published yet. The detector has no fixed point: a host whose samples are fixed point
+converts them to `float` at the head of the chain, as the example shows. [`PLAN.md`](PLAN.md) says what is decided.
 After the detector: pitch shifting and time stretching, of
 which TD-PSOLA and a phase vocoder are named and neither is designed.
 

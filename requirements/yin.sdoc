@@ -79,8 +79,9 @@ equal to ``Longest`` and a ``Window`` of 2^31 frames.
 <<<
 RATIONALE: >>>
 The window is summed by hops. Under 3 no lag is left to search. A window shorter than the longest
-period can be wrong over part of a period, which is the paper's rule. Fixed point waits for a
-model of its own. A period counts 32nds of a lag in the format: from a longest lag of 2^18 frames
+period can be wrong over part of a period, which is the paper's rule. A fixed-point
+host converts its samples to ``float`` at the head of the detector's chain, whose output does not
+go back to its audio. A period counts 32nds of a lag in the format: from a longest lag of 2^18 frames
 ``float`` does not hold the half step past a lag's last 32nd, and a period could be the longest lag
 plus 1 itself; and at 2^21 frames the designer's four epsilons, relative, are a whole lag, so a
 pitch of 1 / n would not give the lag n. At 2^17 frames and under, both hold in either format, and

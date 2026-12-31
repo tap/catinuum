@@ -8,7 +8,8 @@ six keys (`.github/workflows/bench.yml`), each gated against `bench/baselines.js
 **The pitch detector** (`icount/yin_main.cpp`), the four rows of the design's section 11.2
 (`docs/design/yin.md`). The detector is the usual one, `yin<float, 1, 300, 120, 360>`, its design a
 constant with a highest pitch of 0.175 cycles per sample; the chain by 4 is the one a host at 48 kHz
-puts ahead of it. Each row is 400 calls from rest, 4,800 frames of the detector's and 40 results:
+puts ahead of it. The first four rows are the design's; the fifth came when fixed point was dropped
+(`PLAN.md`, P10). Each row is 400 calls from rest, 4,800 frames of the detector's and 40 results:
 
 | Row | What it runs |
 |---|---|
@@ -16,6 +17,7 @@ puts ahead of it. Each row is 400 calls from rest, 4,800 frames of the detector'
 | `yin_tone_f32` | the same over a sawtooth of 11/600 of a cycle a frame, 220 Hz at 12 kHz, which it reads as a pitch |
 | `pitch_f32` | the chain by 4, `sanitize<float, 1> \| iir_down_by<float, 1, 4, economy> \| butterworth<float, 1, 2> \| tap{detector}`, in calls of 48 frames of white noise at the full rate, 19,200 frames |
 | `callmax_pitch_f32` | the same chain over noise that comes again every 1,196 frames, 299 of the detector's, which it reads as a period of 299 frames after many dips: the worst single call of the last 160 (QEMU keys only) |
+| `callmax_pitch_q31` | that worst call for a host whose samples are q31: the same noise in q31, exactly, through the chain with `convert<q31, float, 1>` at its head where `sanitize<float, 1>` stands (QEMU keys only). Its results are the row above's, bit for bit, so the two checksums are one on each key |
 
 The noise is the generator of the design's counted workload (`docs/sketches/yin/yin_main.cpp`). The
 chain's low-pass is a constant, `examples/pitch_tables.h`, the example's chains' too, which

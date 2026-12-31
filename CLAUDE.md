@@ -23,8 +23,8 @@ set follow the detector, where the design has them with it, is that pull request
 link gate over an image of the detector on the Cortex-M legs.
 
 **The ratchet's rows and the probe set are the second** (`bench/`, the design's section 11.2):
-`bench/icount/yin_main.cpp`, the rows `yin_f32`, `yin_tone_f32`, `pitch_f32` and
-`callmax_pitch_f32`; the probe set `yin` (`bench/probe/yin_probe.cpp`), the chain by 4 with its
+`bench/icount/yin_main.cpp`, the rows `yin_f32`, `yin_tone_f32`, `pitch_f32`,
+`callmax_pitch_f32` and, since fixed point was dropped, `callmax_pitch_q31`; the probe set `yin` (`bench/probe/yin_probe.cpp`), the chain by 4 with its
 detector's design made at run time, and `link_gate.YinImageHasNoSoftwareDouble` over it, with the
 gate's proof, the same probe with its low-pass made at run time, refused; the
 chain's low-pass a table both run (`examples/pitch_tables.h` since the third, checked by
@@ -34,8 +34,9 @@ taken from a local run**: `bench/baselines.json` and `bench/ceilings.json` are c
 artifacts of the Bench run that measured them, and `bench/README.md` names the run. What that pull
 request chose is under `PLAN.md` section 2's table too.
 
-**The pages are the third, written** (the design's section 11.2), built in parts; fixed point is a
-later pull request (`PLAN.md` section 7). The example is written: `examples/pitch.h`, the chain
+**The pages are the third, written** (the design's section 11.2), built in parts; fixed point is
+dropped (`PLAN.md`, P10: a fixed-point host converts to `float` at the head of the chain,
+`example::fixed_pitch_by<S, Factor>`, counted by `callmax_pitch_q31`). The example is written: `examples/pitch.h`, the chain
 ahead of the detector as one variable template over its five factors, `example::pitch_by<Factor>`
 (`sanitize | iir_down_by | butterworth | tap{rms_meter} | tap{detector}`), the factor a host's rate
 takes (`factor_at()`) and a period as hertz (`hertz()`); and `examples/pitch.cpp`, a host that picks

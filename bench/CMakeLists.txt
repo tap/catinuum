@@ -29,8 +29,9 @@ function(catinuum_add_icount scenario source)
 endfunction()
 
 # The detector alone in noise and on a tone, the chain by 4 ahead of it in noise, and that chain's
-# worst call in noise that comes again (QEMU keys only), in float: the design's section 11.2.
-foreach(_row IN ITEMS yin_f32:0 yin_tone_f32:1 pitch_f32:2 callmax_pitch_f32:3)
+# worst call in noise that comes again (QEMU keys only), in float: the design's section 11.2. The
+# fifth is that worst call where the host's samples are q31, made float at the chain's head.
+foreach(_row IN ITEMS yin_f32:0 yin_tone_f32:1 pitch_f32:2 callmax_pitch_f32:3 callmax_pitch_q31:4)
     string(REPLACE ":" ";" _parts "${_row}")
     list(GET _parts 0 _rname)
     list(GET _parts 1 _rid)

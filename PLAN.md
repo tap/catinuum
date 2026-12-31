@@ -11,7 +11,7 @@ from (its D73 and D75), and the detector's design is `docs/design/yin.md`.
 
 ## 1. Decisions
 
-Each is the maintainer's, with its date. There are eight; P4 is not used.
+Each is the maintainer's, with its date. There are nine; P4 is not used.
 
 | | Decision |
 |---|---|
@@ -23,6 +23,7 @@ Each is the maintainer's, with its date. There are eight; P4 is not used.
 | P7 | **Its requirements are `CTN-`.** *2026-12-30.* Where the design says CAT-YIN-nnn, CTN-YIN-nnn; a test that cites a requirement of catenae's keeps its `CAT-`. |
 | P8 | **The ratchet's rows are built as catenae's bench is.** *2026-12-31, the recommendation put to him with the second pull request, which he took.* No flag for contraction, as catenae's and catedyn's rows are built, where the design counted with contraction off. A row's checksum is then its key's own. The design's stop on a result's bits between two keys (its section 15) is read of the battery's build, contraction off, where the detector's bits are pinned and are one value on every leg. |
 | P9 | **The carried design takes the battery's five figures.** *2026-12-31, the recommendation put to him, which he took.* `docs/design/yin.md` gains its section 17, the five figures the battery read beside the design's, each with its requirement; the sections before it stay as they were written. |
+| P10 | **No fixed point.** *2026-12-31, on what the counts said, which ends the design's Y7: fixed point after a model.* The detector is `float`'s and `double`'s, and no kernel in fixed point is on the roadmap. A host whose samples are fixed point makes them `float` at the head of the detector's chain, by `convert<S, float, 1>` where `sanitize` stands: nothing after it goes back to the host's audio, the results are those of the float chain over the same samples, bit for bit, and the worst call is the ratchet's `callmax_pitch_q31` beside `callmax_pitch_f32`. The Pitch page shows it. What is given up is a core with no floating-point unit, where the `float` chain is too slow to use: `pitch_f32` on `m4-softfp` in `bench/baselines.json`. |
 
 ## 2. As catedyn is built
 
@@ -341,6 +342,18 @@ measurement are the pull request's:
   range; and that it is a sine or a saw below the range that has none, where it said a tone; and
   `yin_spec` says that its bounds reject no tone. The Pitch page says a sine of both in the same way.
 
+What the pull request that drops fixed point (P10) chose the same way:
+
+- **The chain for a fixed-point host is a template of its own**, `example::fixed_pitch_by<S, Factor>`
+  for q15, q31 and Q4.27, beside `pitch_by<Factor>`: the same chain with `convert<S, float, 1>` for
+  its first stage. `examples/pitch.cpp` runs it in q31 by 4, and `tests/test_pitch_example.cpp` holds
+  its output and its results to the float chain's, bit for bit, in the battery's build: in q31 by
+  each factor, and in q15 and Q4.27 by 4.
+- **The row `callmax_pitch_q31`** is `callmax_pitch_f32`'s call over the same noise in q31. It is the
+  page's number for what the conversion costs. The C ABI has no q31 row.
+- **The carried design takes a section 18**, which says that its fixed point is dropped and where;
+  the sections before it stay as they were written, as P9 has them.
+
 ## 3. The rules, as catedyn adopts them
 
 By P6 and row O4. catenae's decisions by name, as catenae's `PLAN.md` words them, with
@@ -479,7 +492,7 @@ the rows against `bench/baselines.json`, and on the five QEMU keys measures the 
 
 ## 7. The roadmap
 
-The detector's parts are items 2 to 4 of the design's section 12; its item 1, the analyzer
+The detector's parts are items 2 and 3 of the design's section 12; its item 1, the analyzer
 contract's mend, was catenae's and is done. Item 2 is split in two here, rows 1 and 2, which is the
 first pull request's choice (section 2):
 
@@ -488,7 +501,7 @@ first pull request's choice (section 2):
 | 1 | **The detector in `float` and `double`**: the header and its kernel, the requirements, the battery, on the build this file describes, with the link gate over the detector's own image (CTN-YIN-018). Without the ratchet and the probe set. | Done: pull request 1. |
 | 2 | **The ratchet's rows and the probe set**: the detector's counted workloads, and the probe set `yin`, the chain by 4 with a design made at run time, with its ceilings and `link_gate.YinImageHasNoSoftwareDouble` over it (the design's section 11.2). | Done: pull request 2. Its baselines and ceilings are its own Bench run's, 52885209560. |
 | 3 | **The pages**: the example, the C ABI's section, the notebook, the guide's page and the glossary's rows (*lag*, *period*, *aperiodicity*), with the site. | Done: pull request 4 (pull request 3 is the wording of a companion library). The example is written: `examples/pitch.h` and `pitch.cpp`, with the low-pass's table moved beside them, built and run on every leg. The C ABI's section is written: `capi/pitch.cpp` over `capi/catinuum_manifest.h`, the shared target `catinuum_c`, its battery (`tests/capi/`) and the bridge's `notebooks/catinuum_py.py`. The notebook is written: `notebooks/pitch.ipynb`, its five figures and its job in `ci.yml`. The site's scaffold is written: the guide's book with its About page and its Glossary, the glossary's three rows (`docs/glossary.md`), the reference's `docs/Doxyfile` and main page, and `.github/workflows/docs.yml`, which builds the site. The chapter is written: `guide/src/pitch.md`, Pitch, with two parts of `examples/pitch.cpp` it includes, the first thing one would write and a design set between calls. |
-| 4 | **Fixed point**, after a model and the maintainer's reading of it. | |
+| 4 | **Fixed point.** | Dropped (P10). A fixed-point host's chain is an example and a section of the Pitch page instead: pull request 6. |
 
 After the detector: **pitch shifting and time stretching**. TD-PSOLA and a phase vocoder are named
 (catenae's D73) and neither is designed: each gets a design and a decision of its own here.

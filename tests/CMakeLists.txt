@@ -11,9 +11,11 @@
 # (test_yin_limits.cpp), of notes that change and end (test_yin_limits_notes.cpp) and of rooms
 # (test_yin_limits_rooms.cpp). With them, the low-pass the example's chains, the ratchet's rows and
 # the probe set `yin` take as a table, examples/pitch_tables.h, against catenae's designer
-# (test_pitch_tables.cpp).
+# (test_pitch_tables.cpp), and the example's chains for a fixed-point host against its float chains
+# (test_pitch_example.cpp).
 catenae_add_test_image(catinuum_tests_yin
     SOURCES
+        test_pitch_example.cpp
         test_pitch_tables.cpp
         test_yin.cpp
         test_yin_accuracy.cpp
