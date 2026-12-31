@@ -7,27 +7,38 @@ Guidance for Claude Code when working in this repository.
 **catinuum**: pitch and time for audio, written on [catenae](https://github.com/tap/catenae):
 analyzers that measure a pitch, and processes that change a pitch or a duration. `PLAN.md` is the
 specification: its section 1 is what the maintainer decided, its section 2 how catedyn is built, which
-is catinuum's by his word (P6), and under its table what the first pull request chose, which is
+is catinuum's by his word (P6), and under its table what its pull requests chose, which is
 **not his choice**, its section 3 the rules of catenae's, and its section 7 the roadmap. catenae's `PLAN.md` holds the decisions the library came from (D73, D75).
 
-**The detector is being built**, catinuum's first pull request: YIN, a pitch detector,
+**The detector is built**, catinuum's first pull request: YIN, a pitch detector,
 `yin<S, Ch, Longest, Hop, Window>` in `float` and `double` (`include/catinuum/yin.h`, its kernel
 `detail/yin_kernel.h`), by its design, `docs/design/yin.md`, carried from catenae with its sketch
 (`docs/sketches/yin/`) and the record of its readings (`docs/audits/2026-12-26-yin-design.md`); its
 requirements are `requirements/yin.sdoc` (CTN-YIN-), its battery an image of its own,
 `catinuum_tests_yin`. Where the design says CAT-YIN-nnn, `catenae/yin.h` and `catenae_tests_yin`,
-they are CTN-YIN-nnn, `catinuum/yin.h` and `catinuum_tests_yin`. The ratchet's rows and the probe
-set, the pages, and fixed point are later pull requests (`PLAN.md` section 7); that the ratchet and
-the probe set follow the detector, where the design has them with it, is this pull request's choice
-(`PLAN.md` section 2). What a `float` detector links (CTN-YIN-018) is held here, by
-catenae's link gate over an image of the detector on the Cortex-M legs.
+they are CTN-YIN-nnn, `catinuum/yin.h` and `catinuum_tests_yin`. That the ratchet and the probe
+set follow the detector, where the design has them with it, is that pull request's choice
+(`PLAN.md` section 2). What a `float` detector links (CTN-YIN-018) is held there, by catenae's
+link gate over an image of the detector on the Cortex-M legs.
+
+**The ratchet's rows and the probe set are the second** (`bench/`, the design's section 11.2):
+`bench/icount/yin_main.cpp`, the rows `yin_f32`, `yin_tone_f32`, `pitch_f32` and
+`callmax_pitch_f32`; the probe set `yin` (`bench/probe/yin_probe.cpp`), the chain by 4 with its
+detector's design made at run time, and `link_gate.YinImageHasNoSoftwareDouble` over it; the
+chain's low-pass a table both run (`bench/pitch_tables.h`, checked by
+`tests/test_pitch_tables.cpp`); and `.github/workflows/bench.yml`, catedyn's with catinuum's
+names. `bench/README.md` says what each row runs. **A baseline or a ceiling is never typed in or
+taken from a local run**: `bench/baselines.json` and `bench/ceilings.json` are copied from the
+artifacts of the Bench run that measured them, and `bench/README.md` names the run. What that pull
+request chose is under `PLAN.md` section 2's table too. The pages and fixed point are later pull
+requests (`PLAN.md` section 7).
 
 ## How to work here
 
 - **`PLAN.md` section 1 is the maintainer's, and settled.** Do not reopen a row; if something
   cannot be built as worded, stop and report.
 - **`PLAN.md` section 2's rows are his, by P6**: catinuum is built as catedyn is. What stands
-  under its table is the first pull request's choice, not his, and stands until he says otherwise.
+  under its table is a pull request's choice, not his, and stands until he says otherwise.
   Nothing is worded as the maintainer's choice that he has not made: a new row of section 1 comes
   from his own words, with its date.
 - **Only catenae's public surface.** No `catenae/detail/` header, no `catenae::detail` name and
@@ -71,6 +82,7 @@ python3 $C/check_naming.py -p build-clang --root .   # with a Clang compile data
 python3 $C/check_shifts.py -p build-clang --root .   # and -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 clang-format-18 --dry-run --Werror FILE...           # every .h and .cpp but docs/sketches/
 clang-tidy-18 -p build-clang --quiet --warnings-as-errors='*' FILE
+python3 $C/ceilings.py docs --root . --check         # bench/README.md's table is bench/ceilings.json's
 
 mkdir -p build-docs/cited/catenae                    # StrictDoc's own reading of the requirements,
 cp ../catenae/requirements/*.sdoc ../catenae/requirements/*.sgra build-docs/cited/catenae/
@@ -97,15 +109,30 @@ On the Cortex-M legs the build makes `catinuum_gate_yin`, a `float` detector who
 at run time (`tests/link/yin_made_at_run_time.cpp`), and `ctest -L link_gate` runs catenae's
 `scripts/link_gate.py` over it: no software double, no maths library, and, where double is
 software (the M4, the M4F, the M33), the same image in `double` refused.
+
+The bench is `-DCATINUUM_BUILD_BENCH=ON` (with `-DCATINUUM_BUILD_TESTS=OFF` where only it is
+wanted), at `boundary` alone, Release for the rows and MinSizeRel for the probes; the compile
+database the checks read is configured with it on, so clang-tidy and the naming check read `bench/`:
+
+```sh
+python3 $C/icount.py --key host --build-dir build-bench/bench/icount --prefix catinuum_icount_ \
+    --baselines bench/baselines.json                 # valgrind; a QEMU key takes --plugin too
+python3 $C/ceilings.py measure --root . --key m4f --build-dir build-size   # the probes, on a QEMU key
+ctest --test-dir build-size -L link_gate             # on an Arm key
+```
+
 `.github/workflows/ci.yml` runs every leg, each at both levels, with a nightly against catenae's
-`main`. There is no site yet, and no `docs.yml`: catenae's `scripts/build_site.sh` needs a guide and
-a Doxyfile, which come with the pages; until then the checks job runs StrictDoc's export alone.
+`main`; `.github/workflows/bench.yml` counts the rows on catenae's six keys and measures the probes
+on the five under QEMU. There is no site yet, and no `docs.yml`: catenae's `scripts/build_site.sh`
+needs a guide and a Doxyfile, which come with the pages; until then the checks job runs StrictDoc's
+export alone.
 
 ## Where things are
 
 `include/catinuum/` the library (`catinuum.h` every public header, `namespace.h` the macros that
 open its namespace); `tests/` the battery, with `tests/compile_fail/`, `tests/link/` and
-`tests/fixtures/`;
+`tests/fixtures/`; `bench/` the harness's workloads (`icount/`), probes (`probe/`) and records,
+with `bench/README.md`;
 `requirements/` the StrictDoc documents, with catenae's grammar and catinuum's configuration;
 `docs/design/` the designs a stage or an analyzer is written from, `docs/audits/` their readings,
 `docs/sketches/` throwaway evidence; `cmake/catinuum_catenae.cmake` how catenae is found and held

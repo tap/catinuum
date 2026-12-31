@@ -5,7 +5,7 @@ analyzers that measure a pitch, and processes that change a pitch or a duration.
 like any other written on catenae, as `tap/catedyn` and `tap/cat-af` are: it meets catenae's public
 contracts and uses nothing private to it. Its namespace is `catinuum::`.
 
-This file says what is decided for catinuum, and, apart from that, what its first pull request
+This file says what is decided for catinuum, and, apart from that, what its pull requests
 chose where catedyn's way did not settle it. catenae's `PLAN.md` holds the decisions this library came
 from (its D73 and D75), and the detector's design is `docs/design/yin.md`.
 
@@ -42,8 +42,8 @@ P6. What he changes is changed here.
 | O10 | After its seed, `main` is reached by pull request (E32). | Everything after the seed (P5) by pull request. |
 | O11 | No license is chosen: no license file and no identifier, the banner `Copyright 2026 Timothy Place` (E33: as catenae's). | The same, as `NOTICE.md` has said since the seed. |
 
-Six things this pull request chose that catedyn's way and the design do not settle. They are not
-the maintainer's choices, and each stands until he says otherwise:
+Six things the first pull request chose that catedyn's way and the design do not settle. They are
+not the maintainer's choices, and each stands until he says otherwise:
 
 - **The design's second pull request is split in two.** The design's section 12 has the detector's
   header, requirements, battery, ratchet and probe set in one pull request. Here the ratchet's rows
@@ -82,6 +82,34 @@ the maintainer's choices, and each stands until he says otherwise:
   fraction of it (035); a sung vowel read high at a threshold of 0.2 with no room, in a third of
   its pitches (020, 021); and the chain's delay by 3 within 1.91 frames, where the design has 1.9
   (015).
+
+Six things the second pull request, the ratchet's rows and the probe set, chose the same way. They
+are not the maintainer's choices either:
+
+- **The chain's low-pass is a table.** The design's counted workload made the low-pass with
+  catenae's compiled designer, which works in double: in the probe that would link software double
+  where the unit has none. The rows and the probe take one constant, `bench/pitch_tables.h`, by
+  `from_table()`, and `tests/test_pitch_tables.cpp` holds it to the designer, citing catenae's
+  CAT-BIQUAD-DESIGN-005 as catedyn's test of its rows' table cites its own. It stands in `bench/`
+  because catinuum has no example yet.
+- **The rows' workloads.** Each is the design's counted workload: 400 calls from rest, the last
+  160 counted there. The detector alone is given calls of 12 frames, what the chain's call of 48
+  hands it. The tone is the design's table's, a sawtooth of 220 Hz at 12 kHz, given to the
+  detector with no chain.
+- **Every row stands its last 160 calls between the markers**, where the design names them for
+  `callmax_pitch_f32` alone: under QEMU the plugin then gives each row's sum over them, a frame's
+  count once the window is full, which is what the design's stop is asked of (its section 15).
+- **The rows are built as catenae's bench is**, with no flag for contraction, where the design's
+  count was made with it off: a row's checksum is its key's own, and on a key whose unit fuses a
+  multiply and an add a row is fewer instructions than the same workload with contraction off,
+  which is the build the design's stop compares.
+- **The probe's calls** are `reset`, `design` and `process`. Its chain is an object a design is set
+  into, so it is data and no constant; the stack probe measures the call that ends a hop on a
+  pitch. Its comment cites CTN-YIN-018 in words and with no marker: the trace reads `tests/`, and
+  neither catenae's probes nor catedyn's carry one.
+- **The ceilings' libraries are catenae alone** (`workshop.toml`), and the allocator's gate reads
+  catenae's archive and the probe's object: catinuum has no archive until it compiles a source.
+  The detector's own gates of the first pull request stay in `tests/`, beside the design's.
 
 ## 3. The rules, as catedyn adopts them
 
@@ -123,9 +151,14 @@ until a source is compiled. `requirements/` holds the StrictDoc documents (`yin.
 `test_yin_limits.cpp`, `test_yin_limits_notes.cpp` and `test_yin_limits_rooms.cpp`),
 the compile-fail cases (`tests/compile_fail/yin_*.cpp`), the link cases (`tests/link/`, over the
 fixture of `tests/fixtures/`) and, on the Cortex-M legs, the link gate over a `float` detector's
-image. `docs/design/yin.md` is the detector's design, with its sketch (`docs/sketches/yin/`,
-throwaway evidence: nothing is copied from it unread) and the record of its two readings
-(`docs/audits/2026-12-26-yin-design.md`), each carried from catenae; `NOTICE.md` names the commits.
+image. `bench/` is the harness, built with `-DCATINUUM_BUILD_BENCH=ON`: the ratchet's four rows
+(`icount/yin_main.cpp`), the probe set `yin` (`probe/yin_probe.cpp`), the low-pass both run as a
+table (`pitch_tables.h`, which `tests/test_pitch_tables.cpp` checks), their records
+(`baselines.json`, `ceilings.json`) and `README.md`, which says what each row runs and names the
+Bench run a record was copied from. `docs/design/yin.md` is the detector's design, with its sketch
+(`docs/sketches/yin/`, throwaway evidence: nothing is copied from it unread) and the record of its
+two readings (`docs/audits/2026-12-26-yin-design.md`), each carried from catenae; `NOTICE.md` names
+the commits.
 
 ## 5. Build and test
 
@@ -135,6 +168,10 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release # -DCATENAE_CHECKS=audit, -DCATEN
 cmake --build build                            # -DCATINUUM_CATENAE_ROOT=DIR for another checkout
 ctest --test-dir build --output-on-failure     # -L compile_fail, -L link; -L link_gate on Arm
 ```
+
+The bench is `-DCATINUUM_BUILD_BENCH=ON`, at `boundary` alone; `bench/README.md` has the commands
+that count its rows and measure its probes with catenae's `scripts/icount.py` and
+`scripts/ceilings.py`.
 
 catenae's source checks read this tree's `workshop.toml` when given `--root .`: `check_guards.py`,
 `check_layout.py`, `check_umbrella.py`, `check_detail.py`, `check_budgets.py`,
@@ -151,16 +188,20 @@ at C++17 and both check levels, against catenae at the pin (`.github/workflows/c
 the source checks, the trace, StrictDoc's export of the requirements, clang-format and clang-tidy.
 The nightly builds Linux GCC 13 and Clang 18 at both levels against catenae's `main`.
 
+`.github/workflows/bench.yml` is catedyn's with catinuum's names: on catenae's six keys it counts
+the rows against `bench/baselines.json`, and on the five QEMU keys measures the probes against
+`bench/ceilings.json` and, on the Arm ones, runs the link gate over them.
+
 ## 7. The roadmap
 
 The detector's parts are items 2 to 4 of the design's section 12; its item 1, the analyzer
-contract's mend, was catenae's and is done. Item 2 is split in two here, rows 1 and 2, which is this
-pull request's choice (section 2):
+contract's mend, was catenae's and is done. Item 2 is split in two here, rows 1 and 2, which is the
+first pull request's choice (section 2):
 
 | | What | State |
 |---|---|---|
-| 1 | **The detector in `float` and `double`**: the header and its kernel, the requirements, the battery, on the build this file describes, with the link gate over the detector's own image (CTN-YIN-018). Without the ratchet and the probe set. | This pull request. |
-| 2 | **The ratchet's rows and the probe set**: the detector's counted workloads, and the probe set `yin`, the chain by 4 with a design made at run time, with its ceilings and `link_gate.YinImageHasNoSoftwareDouble` over it (the design's section 11.2). | |
+| 1 | **The detector in `float` and `double`**: the header and its kernel, the requirements, the battery, on the build this file describes, with the link gate over the detector's own image (CTN-YIN-018). Without the ratchet and the probe set. | Done: pull request 1. |
+| 2 | **The ratchet's rows and the probe set**: the detector's counted workloads, and the probe set `yin`, the chain by 4 with a design made at run time, with its ceilings and `link_gate.YinImageHasNoSoftwareDouble` over it (the design's section 11.2). | This pull request. Its baselines and ceilings are copied from its own Bench run. |
 | 3 | **The pages**: the example, the C ABI's section, the notebook, the guide's page and the glossary's rows (*lag*, *period*, *aperiodicity*), with the site. | |
 | 4 | **Fixed point**, after a model and the maintainer's reading of it. | |
 
