@@ -56,8 +56,8 @@ checksum on every key too. A row's checksum differing by key as the bench builds
 this tree's choice of build and not that stop (`PLAN.md`, section 2).
 
 A baseline is never typed in: it is copied from the `measured-<key>.json` artifacts of the Bench
-run that measured it, and the run is named here. The four rows' baselines are to be copied from the
-first Bench run; until then `bench/baselines.json` holds none, and the gate stops at each row. To
+run that measured it, and the run is named here. The four rows' baselines are Bench run
+[52885209560](https://github.com/tap/catinuum/actions/runs/52885209560)'s, on every key. To
 count them on the host (valgrind on `PATH`), or on a QEMU key with `--key` and `--plugin`:
 
 ```sh
@@ -98,9 +98,9 @@ where it runs, by catenae's designer, is refused, which is why the rows and the 
 table. The probes link catenae's handler, since `design` reads an `expected`'s value; the two
 builds the Bench job measures prove the check away and keep none of it. A ceiling is never typed in: it is copied from the
 `ceilings-measured-<key>.json` artifacts of the Bench run that measured it, and the run is named
-here. The set's ceilings are to be copied from the first Bench run; until then the record holds
-none, the table below is empty, and the gate stops at each figure. To measure on a key
-(`arm-none-eabi-gcc` and `qemu-system-arm` on `PATH`):
+here. The set's ceilings are Bench run
+[52885209560](https://github.com/tap/catinuum/actions/runs/52885209560)'s, on the five keys. To
+measure on a key (`arm-none-eabi-gcc` and `qemu-system-arm` on `PATH`):
 
 ```sh
 cmake -S . -B build-size -DCMAKE_BUILD_TYPE=MinSizeRel -DCMAKE_TOOLCHAIN_FILE=../catenae/cmake/arm-cortex-m4-mps2.cmake \
@@ -111,5 +111,33 @@ ctest --test-dir build-size -L link_gate
 ```
 
 <!-- ceilings:begin (scripts/ceilings.py docs; do not edit by hand) -->
+Probe `yin`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
 
+| figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `image.bss` | 10,484 / 10,816 | 10,484 / 10,816 | 10,484 / 10,816 | 10,484 / 10,816 | 9,756 / 10,112 |
+| `image.data` | 1,436 / 1,536 | 1,436 / 1,536 | 1,436 / 1,536 | 1,436 / 1,536 | 72 / 128 |
+| `image.rodata` | 2,160 / 2,240 | 2,160 / 2,240 | 2,160 / 2,240 | 2,160 / 2,240 | 2,059 / 2,176 |
+| `image.text` | 11,672 / 12,032 | 9,944 / 10,304 | 9,764 / 10,112 | 9,828 / 10,176 | 11,692 / 12,096 |
+| `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.text` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.bss` | 9,468 / 9,792 | 9,468 / 9,792 | 9,468 / 9,792 | 9,468 / 9,792 | 9,468 / 9,792 |
+| `unit.data` | 68 / 128 | 68 / 128 | 68 / 128 | 68 / 128 | 68 / 128 |
+| `unit.rodata` | 2,072 / 2,176 | 2,072 / 2,176 | 2,072 / 2,176 | 2,072 / 2,176 | 2,048 / 2,112 |
+| `unit.text` | 2,478 / 2,560 | 2,266 / 2,368 | 2,262 / 2,368 | 2,324 / 2,432 | 3,664 / 3,776 |
+| `sizeof.state` | 8,820 / 9,088 | 8,820 / 9,088 | 8,820 / 9,088 | 8,820 / 9,088 |  |
+| `sizeof.workspace` | 648 / 704 | 648 / 704 | 648 / 704 | 648 / 704 |  |
+| `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
+| `stack.design.measured` | 56 / 64 | 24 / 32 | 24 / 32 | 24 / 32 |  |
+| `stack.design.static` | 56 / 64 | 24 / 32 | 24 / 32 | 24 / 32 |  |
+| `stack.process.measured` | 280 / 296 | 292 / 304 | 292 / 304 | 304 / 320 |  |
+| `stack.process.static` | 280 / 296 | 296 / 312 | 296 / 312 | 304 / 320 |  |
+| `stack.reset.measured` | 28 / 32 | 28 / 32 | 32 / 40 | 32 / 40 |  |
+| `stack.reset.static` | 28 / 32 | 28 / 32 | 32 / 40 | 32 / 40 |  |
+| `code.design` | 1,100 / 1,152 | 180 / 192 | 180 / 192 | 180 / 192 |  |
+| `code.process` | 4,184 / 4,352 | 2,360 / 2,432 | 2,292 / 2,368 | 2,350 / 2,432 |  |
+| `code.reset` | 234 / 256 | 234 / 256 | 234 / 256 | 234 / 256 |  |
 <!-- ceilings:end -->

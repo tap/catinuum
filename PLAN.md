@@ -214,7 +214,7 @@ first pull request's choice (section 2):
 | | What | State |
 |---|---|---|
 | 1 | **The detector in `float` and `double`**: the header and its kernel, the requirements, the battery, on the build this file describes, with the link gate over the detector's own image (CTN-YIN-018). Without the ratchet and the probe set. | Done: pull request 1. |
-| 2 | **The ratchet's rows and the probe set**: the detector's counted workloads, and the probe set `yin`, the chain by 4 with a design made at run time, with its ceilings and `link_gate.YinImageHasNoSoftwareDouble` over it (the design's section 11.2). | This pull request. Its baselines and ceilings are copied from its own Bench run. |
+| 2 | **The ratchet's rows and the probe set**: the detector's counted workloads, and the probe set `yin`, the chain by 4 with a design made at run time, with its ceilings and `link_gate.YinImageHasNoSoftwareDouble` over it (the design's section 11.2). | This pull request. Its baselines and ceilings are its own Bench run's, 52885209560. |
 | 3 | **The pages**: the example, the C ABI's section, the notebook, the guide's page and the glossary's rows (*lag*, *period*, *aperiodicity*), with the site. | |
 | 4 | **Fixed point**, after a model and the maintainer's reading of it. | |
 
