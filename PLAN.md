@@ -215,12 +215,38 @@ The C ABI (`capi/`, `tests/capi/`, `notebooks/catinuum_py.py`):
   definitions include catenae's `capi/` headers, which name no `detail`.
 - **Every leg builds the C ABI** by the default of `CATINUUM_BUILD_CAPI`, as catedyn's legs do
   theirs, a cross leg its objects alone; `bench.yml` turns it off, as catedyn's does. The notebooks
-  job of `ci.yml` is left to the notebook.
+  job of `ci.yml` builds the shared target alone and runs the notebook over it.
 - **`notebooks/catinuum_py.py` comes with the C ABI**, ahead of the notebook: it is how the shared
   target was tried from Python, and the notebook's first cell imports it.
 - **The battery's makes of the detector** take 48 to 1500 Hz at 12 kHz and a threshold of 0.15, and
   its signal a tone in noise whose dip lies between that threshold and the example's, so that the
   threshold the numbers gave is heard and not only stored.
+
+The notebook (`notebooks/pitch.ipynb`, `guide/src/figures/pitch/`, and its job in `ci.yml`):
+
+- **Its signals are the battery's where the battery has them**: the steady tones with and without
+  the low-pass, the NaN, the three sung lines and the room, and the changes of note, each drawn
+  again in Python from the same xorshift at the same seeds, so its counts are those the battery's
+  `[ measured ]` lines print. A sine is summed there by the battery's series, and not by a maths
+  library's, so that a count that stands at a threshold is the same on another machine. The noises
+  are numpy's, at a fixed seed: the battery's take twelve draws a frame, too many for Python, and
+  its counts are not repeated here.
+- **The window is a vowel held at 244 Hz.** Its third partial stands by the first resonance, so d'
+  has a dip at a third of the period that the default threshold passes over and a threshold of 0.2
+  would take: the same thing that reads a sung vowel high in a room.
+- **The notebook reads between lags by the paper's formula**, and holds the detector's period to
+  where that read is least, within 0.01 frames, and its aperiodicity to the curve's, within 1e-6.
+  The bound on the period is CTN-YIN-042's.
+- **A threshold of 0.2 is heard through `detector`**, given what the chain by 4 left: no entry
+  makes a chain's detector.
+- **The delay of a chain is measured**, from the phase of a tone at 50 Hz, since no row gives
+  `latency_before<T>()`; the instant a result describes is worked from it.
+- **"Right for good" is the first result after which every one is within 5 cents of the new note**,
+  the design's words for a new note, over the 60 to 80 ms a sound goes on after its change.
+- **Five figures**: one window's d and d', the low-pass, the room, a change of note and the
+  aperiodicity. The cost is a table read from `bench/`'s records, and no figure.
+- **The costs over the whole run are said to be that**: `pitch_f32` is counted from rest, so
+  its count over its frames is under a frame's with the window full, which the design has.
 
 The site (`guide/`, `docs/Doxyfile`, `docs/reference.md`, `docs/glossary.md`,
 `.github/workflows/docs.yml`):
@@ -314,21 +340,22 @@ made from a spec's numbers), each with rows that read what its analyzers hold; `
 header; `pitch.cpp`, the section's definitions; and `exports.txt`, the 78 functions the shared
 target `catinuum_c` exports and nothing else. Its battery is `tests/capi/` (`test_capi.cpp`, each
 entry against its chain bit for bit, and `consumer.c`, a C11 caller), and `notebooks/catinuum_py.py`
-loads the shared target for a notebook through catenae's bridge. `bench/` is the harness, built with
-`-DCATINUUM_BUILD_BENCH=ON`: the ratchet's four rows (`icount/yin_main.cpp`), the probe set `yin`
-(`probe/yin_probe.cpp`), both over that table, their records (`baselines.json`, `ceilings.json`) and
-`README.md`, which says what each row runs and names the Bench run a record was copied from.
-`guide/` is the guide, an mdBook as catenae's is: `book.toml`, the theme, and under `src/` the
-About page, the chapter Pitch (`pitch.md`, a stub until its part of the third pull request) and the
-Glossary, which prints the rows of `docs/glossary.md` (*lag*, *period*, *aperiodicity*).
-`docs/Doxyfile` is the reference's, over `include/`, `docs/reference.md`, its main page, and the
-glossary. The site is the three together, the guide at its root, the reference under `api/` and
-the requirements under `requirements/`, built by catenae's `scripts/build_site.sh` over this tree
-(section 5); the target `catinuum_test_images` builds the battery's images whose results the
-requirements' pages list.
-`docs/design/yin.md` is the detector's design, with its sketch (`docs/sketches/yin/`, throwaway
-evidence: nothing is copied from it unread) and the record of its two readings
-(`docs/audits/2026-12-26-yin-design.md`), each carried from catenae; `NOTICE.md` names the commits.
+loads the shared target through catenae's bridge for the executed notebook, `notebooks/pitch.ipynb`,
+the Pitch page's measurement record, which draws its five figures (`guide/src/figures/pitch/`).
+`bench/` is the harness, built with `-DCATINUUM_BUILD_BENCH=ON`: the ratchet's four rows
+(`icount/yin_main.cpp`), the probe set `yin` (`probe/yin_probe.cpp`), both over that table, their
+records (`baselines.json`, `ceilings.json`) and `README.md`, which says what each row runs and names
+the Bench run a record was copied from. `guide/` is the guide, an mdBook as catenae's is:
+`book.toml`, the theme, and under `src/` the About page, the chapter Pitch (`pitch.md`, a stub until
+its part of the third pull request) and the Glossary, which prints the rows of `docs/glossary.md`
+(*lag*, *period*, *aperiodicity*). `docs/Doxyfile` is the reference's, over `include/`,
+`docs/reference.md`, its main page, and the glossary. The site is the three together, the guide at
+its root, the reference under `api/` and the requirements under `requirements/`, built by catenae's
+`scripts/build_site.sh` over this tree (section 5); the target `catinuum_test_images` builds the
+battery's images whose results the requirements' pages list. `docs/design/yin.md` is the detector's
+design, with its sketch (`docs/sketches/yin/`, throwaway evidence: nothing is copied from it unread)
+and the record of its two readings (`docs/audits/2026-12-26-yin-design.md`), each carried from
+catenae; `NOTICE.md` names the commits.
 
 ## 5. Build and test
 
@@ -345,6 +372,15 @@ target and on a host the shared target `catinuum_c`, whose battery, C11 consumer
 exports' pin CTest runs (`ctest -L capi`); `-DCATINUUM_BUILD_CAPI=OFF` leaves it out. The bench is
 `-DCATINUUM_BUILD_BENCH=ON`, at `boundary` alone; `bench/README.md` has the commands that count its
 rows and measure its probes with catenae's `scripts/icount.py` and `scripts/ceilings.py`.
+
+The notebook is executed by catenae's script over this tree, in the environment catenae's
+`notebooks/requirements.txt` pins, with Ubuntu's `fonts-inter`; `check` executes it again and
+compares what it prints and draws with what is committed, and `execute` writes it and its figures:
+
+```sh
+python3 ../catenae/scripts/notebooks.py --root . check
+python3 ../catenae/scripts/notebooks.py --root . execute pitch
+```
 
 The site is built by catenae's script over this tree, into `build-docs/site`, with mdBook 0.4.40,
 Doxygen and StrictDoc at catenae's pin on `PATH`, every warning an error and every link inside it
@@ -371,8 +407,9 @@ float, the M4F, the M33 and the M55 under `qemu-system-arm`, and Hexagon under `
 at C++17 and both check levels, against catenae at the pin (`.github/workflows/ci.yml`), the
 examples' programs built and run with the battery on each, and the C ABI built on each: its shared
 target and its battery on the hosted legs and the sanitizers', its objects on the cross legs. A job
-runs the source checks, the trace, clang-format and clang-tidy. The nightly builds Linux GCC 13 and
-Clang 18 at both levels against catenae's `main`.
+runs the source checks, the trace, clang-format and clang-tidy, and another executes the notebook
+again against the shared target and compares. The nightly builds Linux GCC 13 and Clang 18 at both
+levels against catenae's `main`.
 
 `.github/workflows/docs.yml` is catedyn's with catinuum's names: on every pull request and push
 to `main` it builds the battery's images with GCC 13 and then the site, by catenae's
@@ -394,7 +431,7 @@ first pull request's choice (section 2):
 |---|---|---|
 | 1 | **The detector in `float` and `double`**: the header and its kernel, the requirements, the battery, on the build this file describes, with the link gate over the detector's own image (CTN-YIN-018). Without the ratchet and the probe set. | Done: pull request 1. |
 | 2 | **The ratchet's rows and the probe set**: the detector's counted workloads, and the probe set `yin`, the chain by 4 with a design made at run time, with its ceilings and `link_gate.YinImageHasNoSoftwareDouble` over it (the design's section 11.2). | Done: pull request 2. Its baselines and ceilings are its own Bench run's, 52885209560. |
-| 3 | **The pages**: the example, the C ABI's section, the notebook, the guide's page and the glossary's rows (*lag*, *period*, *aperiodicity*), with the site. | Under way. The example is written: `examples/pitch.h` and `pitch.cpp`, with the low-pass's table moved beside them, built and run on every leg. The C ABI's section is written: `capi/pitch.cpp` over `capi/catinuum_manifest.h`, the shared target `catinuum_c`, its battery (`tests/capi/`) and the bridge's `notebooks/catinuum_py.py`. The site's scaffold is written: the guide's book with its About page and its Glossary, the glossary's three rows (`docs/glossary.md`), the reference's `docs/Doxyfile` and main page, and `.github/workflows/docs.yml`, which builds the site; the chapter, `guide/src/pitch.md`, is a stub until it is written. |
+| 3 | **The pages**: the example, the C ABI's section, the notebook, the guide's page and the glossary's rows (*lag*, *period*, *aperiodicity*), with the site. | Under way. The example is written: `examples/pitch.h` and `pitch.cpp`, with the low-pass's table moved beside them, built and run on every leg. The C ABI's section is written: `capi/pitch.cpp` over `capi/catinuum_manifest.h`, the shared target `catinuum_c`, its battery (`tests/capi/`) and the bridge's `notebooks/catinuum_py.py`. The notebook is written: `notebooks/pitch.ipynb`, its five figures and its job in `ci.yml`. The site's scaffold is written: the guide's book with its About page and its Glossary, the glossary's three rows (`docs/glossary.md`), the reference's `docs/Doxyfile` and main page, and `.github/workflows/docs.yml`, which builds the site; the chapter, `guide/src/pitch.md`, is a stub until it is written. |
 | 4 | **Fixed point**, after a model and the maintainer's reading of it. | |
 
 After the detector: **pitch shifting and time stretching**. TD-PSOLA and a phase vocoder are named

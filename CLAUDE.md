@@ -51,16 +51,21 @@ alone (`detector`), made from a spec's numbers by `make`, with `lags` beside its
 result; the shared target `catinuum_c`, whose 78 exports `capi/exports.txt` pins; its battery
 (`tests/capi/test_capi.cpp`, each entry against its chain bit for bit, and the C11 `consumer.c`),
 which cites catenae's CAT-CAPI-001 to 007; and `notebooks/catinuum_py.py`, which loads it through
-catenae's bridge. A row added to the manifest is added to `capi/exports.txt` and run by the battery
-in the same change. The site's scaffold is written too: `guide/`, an mdBook as catenae's is
-(`book.toml`, catenae's theme, and under `src/` the About page, the chapter Pitch, a stub until it
-is written, and the Glossary), `docs/glossary.md`, the three rows the guide's Glossary prints
-(*lag*, *period*, *aperiodicity*), `docs/Doxyfile` and `docs/reference.md`, the reference and its
-main page, and `.github/workflows/docs.yml`, which builds the site by catenae's
-`scripts/build_site.sh` and keeps it as the run's artifact. A word the pages use in a fixed sense
-beyond catenae's gets its row in `docs/glossary.md` in the change that brings it, and a chapter is
-written by a spawned agent on the Fable model (catenae's D53). What each part of that pull request
-chose is under `PLAN.md` section 2's table, in its own list.
+catenae's bridge. The notebook is written, `notebooks/pitch.ipynb`: the Pitch page's measurement
+record, over every entry of the manifest, and the source of its five figures,
+`guide/src/figures/pitch/`, which its execution writes and nothing else does. Its tones, sung lines,
+room and changes of note are the battery's, drawn again from the same xorshift, so a change to
+those tests' signals changes it too. CI's notebooks job executes it again and compares. A row added
+to the manifest is added to `capi/exports.txt` and run by the battery in the same change. The site's
+scaffold is written too: `guide/`, an mdBook as catenae's is (`book.toml`, catenae's theme, and
+under `src/` the About page, the chapter Pitch, a stub until it is written, and the Glossary),
+`docs/glossary.md`, the three rows the guide's Glossary prints (*lag*, *period*, *aperiodicity*),
+`docs/Doxyfile` and `docs/reference.md`, the reference and its main page, and
+`.github/workflows/docs.yml`, which builds the site by catenae's `scripts/build_site.sh` and keeps
+it as the run's artifact. A word the pages use in a fixed sense beyond catenae's gets its row in
+`docs/glossary.md` in the change that brings it, and a chapter is written by a spawned agent on the
+Fable model (catenae's D53). What each part of that pull request chose is under `PLAN.md` section
+2's table, in its own list.
 
 ## How to work here
 
@@ -158,6 +163,15 @@ entry's sizes are held to the manifest's capacities, and on a host the shared ta
 of its exports (`ctest -L capi`). From Python, with catenae's `notebooks/` and this tree's on the
 path and numpy installed, `import catinuum_py as catinuum; lib = catinuum.load()`.
 
+The notebook is run by catenae's `scripts/notebooks.py` over this tree, in catenae's pinned
+environment; `CATINUUM_C_LIBRARY` names a shared target built elsewhere than `build/capi`:
+
+```sh
+pip install -r ../catenae/notebooks/requirements.txt   # the notebooks' pinned environment, with fonts-inter
+python3 ../catenae/scripts/notebooks.py --root . check   # each re-executed against build/capi
+python3 ../catenae/scripts/notebooks.py --root . execute NAME   # after a change a notebook measures
+```
+
 The bench is `-DCATINUUM_BUILD_BENCH=ON` (with `-DCATINUUM_BUILD_TESTS=OFF`,
 `-DCATINUUM_BUILD_EXAMPLES=OFF` and `-DCATINUUM_BUILD_CAPI=OFF` where only it is wanted), at
 `boundary` alone, Release for the rows and MinSizeRel for the probes; the compile database the
@@ -172,10 +186,10 @@ ctest --test-dir build-size -L link_gate             # on an Arm key
 ```
 
 `.github/workflows/ci.yml` runs every leg, each at both levels and with the examples and the C ABI,
-with a nightly against catenae's `main`; `.github/workflows/bench.yml` counts the rows on catenae's
-six keys and measures the probes on the five under QEMU; `.github/workflows/docs.yml` builds the
-battery's images and the site on every run and keeps the site as its artifact, unpublished, its
-gate `Docs gate`.
+with a nightly against catenae's `main`, and executes the notebook again;
+`.github/workflows/bench.yml` counts the rows on catenae's six keys and measures the probes on the
+five under QEMU; `.github/workflows/docs.yml` builds the battery's images and the site on every run
+and keeps the site as its artifact, unpublished, its gate `Docs gate`.
 
 ## Where things are
 
@@ -184,12 +198,13 @@ open its namespace); `tests/` the battery, with `tests/compile_fail/`, `tests/li
 `tests/fixtures/`; `examples/` what the pages include, each program run by CTest, with the tables
 the bench's rows and probes run too (`pitch_tables.h`); `capi/` the C ABI (the manifest, the C
 header, a definitions file a section, the exports' list and the version script), `tests/capi/` its
-battery and `notebooks/` the bridge that loads it; `bench/` the harness's workloads (`icount/`),
-probes (`probe/`) and records, with `bench/README.md`; `requirements/` the StrictDoc documents, with
-catenae's grammar and catinuum's configuration; `guide/` the mdBook source (`guide/src/` its pages,
-`guide/theme/` catenae's theme), `docs/Doxyfile` the reference's, over the headers,
-`docs/reference.md` and `docs/glossary.md`; `docs/design/` the designs a stage or an analyzer is
-written from, `docs/audits/` their readings, `docs/sketches/` throwaway evidence;
-`cmake/catinuum_catenae.cmake` how catenae is found and held to the pin, `scripts/fetch_catenae.sh`
-what fetches it; `workshop.toml` the names catenae's source checks read this tree by; `NOTICE.md`
-what was carried from catenae, and the commit of each.
+battery and `notebooks/` the executed notebook and the bridge that loads it, the figures it draws in
+`guide/src/figures/pitch/`; `bench/` the harness's workloads (`icount/`), probes (`probe/`) and
+records, with `bench/README.md`; `requirements/` the StrictDoc documents, with catenae's grammar and
+catinuum's configuration; `guide/` the mdBook source (`guide/src/` its pages, `guide/theme/`
+catenae's theme), `docs/Doxyfile` the reference's, over the headers, `docs/reference.md` and
+`docs/glossary.md`; `docs/design/` the designs a stage or an analyzer is written from,
+`docs/audits/` their readings, `docs/sketches/` throwaway evidence; `cmake/catinuum_catenae.cmake`
+how catenae is found and held to the pin, `scripts/fetch_catenae.sh` what fetches it;
+`workshop.toml` the names catenae's source checks read this tree by; `NOTICE.md` what was carried
+from catenae, and the commit of each.
