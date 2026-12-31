@@ -8,14 +8,16 @@ name: CI
 # own legs do.
 #
 # The checks job runs catenae's source checks over this tree (workshop.toml), the requirements'
-# trace, StrictDoc's own reading of them, clang-format over every file and clang-tidy over every unit.
+# trace, StrictDoc's own reading of them, clang-format over every file and clang-tidy over every
+# unit, the bench's among them, and holds the ceilings' table of bench/README.md to its record. The
+# bench's counts and sizes are bench.yml's.
 #
 # The nightly builds Linux GCC 13 and Clang 18 at both levels against catenae's main, off the
 # pin (-DCATINUUM_CHECK_PIN=OFF), so that a change to catenae that breaks catinuum is seen before
 # the pin moves to it. It runs none of the other legs, which the pin's next move runs.
 #
-# catedyn's workflow has a notebooks job and, in its checks, the ceilings' table: catinuum has
-# neither a notebook nor a probe yet, and each joins with the pull request that brings its first.
+# catedyn's workflow has a notebooks job: catinuum has no notebook yet, and the job joins with the
+# pull request that brings its first.
 on:
   push:
     branches: [main]
@@ -270,7 +272,7 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           CXX: clang++-18
-        run: cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+        run: cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCATINUUM_BUILD_BENCH=ON
 
       - name: Naming (catenae's prefixes by access)
         if: ${{ !cancelled() }}
@@ -293,6 +295,9 @@ jobs:
       - name: The length budgets (header comments, the README)
         if: ${{ !cancelled() }}
         run: python3 ../catenae/scripts/check_budgets.py --root .
+      - name: The ceilings' table is bench/ceilings.json's
+        if: ${{ !cancelled() }}
+        run: python3 ../catenae/scripts/ceilings.py docs --root . --check
       - name: The requirements trace
         if: ${{ !cancelled() }}
         run: |
