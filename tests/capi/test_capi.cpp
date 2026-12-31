@@ -392,8 +392,8 @@ namespace {
     // bit for bit. What each part is for is heard through them: a sample that is not a number takes
     // every later result of the chain without `sanitize` and none of the whole chain's, and the chain
     // without its low-pass writes the decimator's output, which is not the low-pass's. Each holds the
-    // example's detector, by a pitch above its range, and the chain without its low-pass still has
-    // its `sanitize`.
+    // example's detector, by a pitch above its range and by noise, which has it search every lag, and
+    // the chain without its low-pass still has its `sanitize`.
     //
     // @relation(CAT-CAPI-006, scope=function)
     TEST(capi, TheChainsWithoutAPartAreTheirChains) {
@@ -435,6 +435,13 @@ namespace {
         ASSERT_NO_FATAL_FAILURE(
             (runs_as_above_the_range<true, true>("pitch_unfiltered", CATINUUM_C_TEST_ENTRY(pitch_unfiltered),
                                                  catinuum_c_pitch_unfiltered_level, unfiltered, 4)));
+        const std::vector<float> hiss = noise(12000, 5u);
+        heard                    open_hiss;
+        heard                    bright_hiss;
+        ASSERT_NO_FATAL_FAILURE(runs_as<true>("pitch_unsanitized", CATINUUM_C_TEST_ENTRY(pitch_unsanitized),
+                                              catinuum_c_pitch_unsanitized_level, unsanitized, hiss, open_hiss));
+        ASSERT_NO_FATAL_FAILURE(runs_as<true>("pitch_unfiltered", CATINUUM_C_TEST_ENTRY(pitch_unfiltered),
+                                              catinuum_c_pitch_unfiltered_level, unfiltered, hiss, bright_hiss));
     }
 
     /// A status as the C ABI gives a designer's.

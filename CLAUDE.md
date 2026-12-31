@@ -56,10 +56,11 @@ result; the shared target `catinuum_c`, whose 78 exports `capi/exports.txt` pins
 which cites catenae's CAT-CAPI-001 to 007; and `notebooks/catinuum_py.py`, which loads it through
 catenae's bridge. The notebook is written, `notebooks/pitch.ipynb`: the Pitch page's measurement
 record, over every entry of the manifest, and the source of its five figures,
-`guide/src/figures/pitch/`, which its execution writes and nothing else does. Its tones, sung lines,
-room and changes of note are the battery's, drawn again from the same xorshift, so a change to
-those tests' signals changes it too. CI's notebooks job executes it again and compares. A row added
-to the manifest is added to `capi/exports.txt` and run by the battery in the same change. The site's
+`guide/src/figures/pitch/`, which its execution writes and nothing else does. Its tones with
+the low-pass and without, its tone with a NaN, its sung lines, room and changes of note are the
+battery's, drawn again from the same xorshift, so a change to those tests' signals changes it too.
+CI's notebooks job executes it again and compares. A row added to the manifest is added to
+`capi/exports.txt` and run by the battery in the same change. The site's
 scaffold is written too: `guide/`, an mdBook as catenae's is (`book.toml`, catenae's theme, and
 under `src/` the About page, the chapter Pitch and the Glossary),
 `docs/glossary.md`, the three rows the guide's Glossary prints (*lag*, *period*, *aperiodicity*),

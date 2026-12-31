@@ -314,6 +314,7 @@ namespace {
         std::array<float, k_callback / 4> decimated{};
         bool                              ok      = true;
         std::uint32_t                     results = 0;
+        std::size_t                       judged  = 0;
         float                             period  = 0.0f;
         chain.reset(memory.state);
         for (std::size_t call = 0; call < 2 * calls; ++call) {
@@ -328,6 +329,7 @@ namespace {
                 period = detector.result(pitch)[0].period;
                 ok     = ok && example::hertz(period, rate, 4) > k_pitch - 0.1f
                      && example::hertz(period, rate, 4) < k_pitch + 0.1f;
+                ++judged;
             }
             results = detector.results_ready(pitch);
         }
@@ -337,7 +339,7 @@ namespace {
         std::printf("a design for 80 to 1000 Hz, set between calls: lags %lu to %lu, the tone %.2f Hz\n",
                     static_cast<unsigned long>(shortest), static_cast<unsigned long>(longest),
                     static_cast<double>(example::hertz(period, rate, 4)));
-        return ok && shortest == 12 && longest == 150;
+        return ok && judged >= k_least_judged && shortest == 12 && longest == 150;
     }
 
 } // namespace

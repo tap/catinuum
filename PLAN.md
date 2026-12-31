@@ -238,15 +238,20 @@ The notebook (`notebooks/pitch.ipynb`, `guide/src/figures/pitch/`, and its job i
   where that read is least, within 0.01 frames, and its aperiodicity to the curve's, within 1e-6.
   The bound on the period is CTN-YIN-042's.
 - **A threshold of 0.2 is heard through `detector`**, given what the chain by 4 left: no entry
-  makes a chain's detector.
+  makes a chain's detector. A design for 80 to 1000 Hz is heard the same way, over sines below its
+  range, in it and above it: one above can be read as a fraction of itself, which the page
+  warns of where it shows how a range is narrowed.
 - **The delay of a chain is measured**, from the phase of a tone at 50 Hz, since no row gives
   `latency_before<T>()`; the instant a result describes is worked from it.
 - **"Right for good" is the first result after which every one is within 5 cents of the new note**,
   the design's words for a new note, over the 60 to 80 ms a sound goes on after its change.
 - **Five figures**: one window's d and d', the low-pass, the room, a change of note and the
   aperiodicity. The cost is a table read from `bench/`'s records, and no figure.
-- **The costs over the whole run are said to be that**: `pitch_f32` is counted from rest, so
-  its count over its frames is under a frame's with the window full, which the design has.
+- **The costs over the whole run are said to be that**: `pitch_f32` is counted from rest, with
+  start-up and the workload's own noise in it, so its count over its frames is a little over a
+  frame of the chain. The design's figure for a frame is higher because its build has contraction
+  off (`bench/README.md`). Neither that chain nor the probe's has the level meter, and the notebook
+  and the page say so.
 
 The site (`guide/`, `docs/Doxyfile`, `docs/reference.md`, `docs/glossary.md`,
 `.github/workflows/docs.yml`):
@@ -300,18 +305,20 @@ The chapter (`guide/src/pitch.md`, and the two parts of `examples/pitch.cpp` it 
 - **A design set between calls is in the example too**, since the page shows it as compiled code:
   `for_a_voice()`, a design for 80 to 1000 Hz made in `float` where the host learns its rate and
   set by `apply_design<detector_t>()` into the host's own copy of the chain by 4. The program asks
-  that the design searches lags 12 to 150 and that every result after it is still the tone's.
+  that the design searches lags 12 to 150, that at least 8 results came after it and that each is
+  still the tone's.
 - **The page's sections.** The three steps, the third in seven parts (the first dip, the chain, the
   chain for a rate, a result every hop, the instant a result is of, a new design, a callback's
   cost), then "What it does not do" and the reference, where catenae's pages have "What was given
   up". It shows four of the notebook's five figures; the aperiodicity's is in the notebook alone,
   its two medians quoted.
 - **Where each number is from.** The naive reading and the lines of output are the example's on
-  x86-64 Linux with GCC 13; the instant's three ages, the range's two ends, the tones read as
-  fractions and the tone over noise are the requirements' (CTN-YIN-015, 029, 034, 036); the cost is
-  `bench/baselines.json`'s `callmax_pitch_f32` and `bench/ceilings.json`'s `sizeof.state` and
-  `stack.process.measured`; every other number is the notebook's. Where the design's prose has
-  another figure for the same thing, the page has the notebook's, which is the battery's.
+  x86-64 Linux with GCC 13; the instant's three ages, the sung saw in a room of 1.00 s, the range's
+  two ends, 3, 4 and 5 kHz read as fractions and the tone over noise are the requirements'
+  (CTN-YIN-015, 020, 029, 034, 036); the cost is `bench/baselines.json`'s `callmax_pitch_f32` and
+  `bench/ceilings.json`'s `sizeof.state`, `sizeof.workspace` and `stack.process.measured`; every
+  other number is the notebook's. Where the design's prose has another figure for the same thing,
+  the page has the notebook's, which is the battery's.
 - **The cost is the call that ends a hop**, and no count of a frame: the row counted whole holds
   start-up and the calls that fill the window, and a frame's count with the window full is the
   design's, in no record.
