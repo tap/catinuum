@@ -747,10 +747,12 @@ namespace {
         std::size_t above     = 0;   ///< results of tones above the range, a multiple of whose period it reaches
         std::size_t first     = 0;   ///< of those, read at the first multiple it reaches
         std::size_t none      = 0;   ///< of those, with no pitch
+        std::size_t near_zero = 0;   ///< of those, with a pitch at an aperiodicity under 0.01
         std::size_t unreached = 0;   ///< results of tones above the range, of whose multiples it reaches none
         std::size_t below     = 0;   ///< results of tones below the range
         std::size_t invented  = 0;   ///< of the last two, with a pitch
-        std::size_t unlike    = 0;   ///< read at what is no whole number of the tone's periods, 2 or more
+        std::size_t unlike    = 0;   ///< read before the first multiple, or not under the threshold
+        double      off       = 0.0; ///< the furthest a period read above the range is from a multiple, cents
         double      least     = 1.0; ///< the least aperiodicity of a result with no pitch
 
         /// One result of a tone of `period` frames, under a design of the lags `shortest` to `longest`.
@@ -771,9 +773,11 @@ namespace {
                 return;
             }
             const double read  = static_cast<double>(got.period) / period;
-            const double whole = std::floor(read + 0.5);
-            unlike += whole > 1.5 && std::fabs(cents_of(read, whole)) < k_wrong ? 0U : 1U;
+            const double whole = std::max(1.0, std::floor(read + 0.5));
+            off                = std::max(off, std::fabs(cents_of(read, whole)));
+            unlike += whole > reached - 0.5 && got.aperiodicity < 0.1F ? 0U : 1U;
             first += std::fabs(whole - reached) < 0.5 ? 1U : 0U;
+            near_zero += got.aperiodicity < 0.01F ? 1U : 0U;
         }
     };
 
@@ -787,15 +791,17 @@ namespace {
                && from - (reached - 1.0) * period > 0.1 && std::fabs(reached * period - longest - 0.5) > 0.1;
     }
 
+    constexpr double k_short = 4.53; ///< the shortest period at which a clean sine is read right, 1 / 0.221 frames
+
     /// Tones given to the detector itself under a design from `lowest` to `highest` hertz at 12 kHz, of
-    /// periods 0.5 % apart from 4.53 frames to the range and from it to twice its longest lag: one result
-    /// of each at two phases, after 1,200 frames. A saw or a pulse has every partial under 0.475 cycles
-    /// per sample. A board hears a period in 24, for 720 frames, at one phase.
-    outside hear_outside(wave kind, double lowest, double highest) {
-        const auto design =
-            catinuum::yin_design<float, k_longest>::from_spec(catinuum::yin_spec<float>{}
-                                                                  .with_lowest(static_cast<float>(lowest / 12000.0))
-                                                                  .with_highest(static_cast<float>(highest / 12000.0)));
+    /// periods 0.5 % apart from `from` frames up to `to`, the range itself left out: one result of each at
+    /// two phases, after 1,200 frames. A saw or a pulse has every partial under 0.475 cycles per sample. A
+    /// board hears a period in 24, for 720 frames, at one phase.
+    outside hear_outside(wave kind, const std::array<double, 2>& range, double from, double to) {
+        const auto design = catinuum::yin_design<float, k_longest>::from_spec(
+            catinuum::yin_spec<float>{}
+                .with_lowest(static_cast<float>(range[0] / 12000.0))
+                .with_highest(static_cast<float>(range[1] / 12000.0)));
         outside all;
         EXPECT_TRUE(design.has_value());
         if (!design.has_value()) {
@@ -805,7 +811,7 @@ namespace {
         const double              longest  = static_cast<double>(design->longest());
         const std::vector<double> phases   = k_emulated ? std::vector<double>{0.1} : std::vector<double>{0.1, 0.33};
         alone<usual>              detector(usual{*design});
-        for (double period = 4.53; period < 2.0 * longest; period *= k_emulated ? 1.127 : 1.005) {
+        for (double period = from; period < to; period *= k_emulated ? 1.127 : 1.005) {
             if (!clear_of(period, shortest, longest)) {
                 continue;
             }
@@ -818,37 +824,54 @@ namespace {
                 all.add(got, period, shortest, longest);
             }
         }
-        std::printf(
-            "[ measured ] a %s outside %.0f to %.0f Hz, lags %.0f to %.0f: of %lu results above, %lu read at the "
-            "first multiple of the period in reach, %lu none; of %lu above with none in reach and %lu below, "
-            "%lu a pitch; with none the aperiodicity is %.3f or more\n",
-            name_of(kind), lowest, highest, shortest, longest, count(all.above), count(all.first), count(all.none),
-            count(all.unreached), count(all.below), count(all.invented), all.least);
+        std::printf("[ measured ] a %s of %.2f to %.2f frames outside %.0f to %.0f Hz: of %lu results above, %lu read "
+                    "at the first multiple of the period in reach, %lu none, %lu at an aperiodicity under 0.01, within "
+                    "%.2f cents; of %lu above with none in reach and %lu below, %lu a pitch; with none the "
+                    "aperiodicity is %.3f or more\n",
+                    name_of(kind), from, to, range[0], range[1], count(all.above), count(all.first), count(all.none),
+                    count(all.near_zero), all.off, count(all.unreached), count(all.below), count(all.invented),
+                    all.least);
         return all;
     }
 
-    // Under a design for 80 to 1000, 200 to 400 or 100 to 120 Hz at 12 kHz, a clean sine half a lag or more
-    // above the range is read at the first whole number of its periods the range reaches, 2 or more, and
-    // where it reaches none has no pitch, at an aperiodicity of 1.000. A saw or a pulse, its partials to
-    // near the detector's Nyquist, is read at the first such number or a later one, or has no pitch, and
-    // most have one. A tone half a lag or more below the range has none. Behind the chain, under a
-    // highest of 1000 Hz, 1050, 1200, 2000 and 2400 Hz read as 525, 600, 1000 and 800 Hz.
+    // Under a design for 80 to 1000, 200 to 400 or 100 to 120 Hz at 12 kHz, at a threshold of 0.1, a clean
+    // sine above the range of a period of 4.53 frames or more is read at the first whole number of its
+    // periods the range reaches, most at an aperiodicity under 0.01, and where it reaches none has no
+    // pitch, at 1.000. A shorter sine, and a saw or a pulse with partials to near the detector's Nyquist,
+    // is read at the first such number or a later one, or has no pitch. Below the range, to twice its
+    // longest lag, none has a pitch; under a design for 40 to 1000 Hz some pulses there have one. A tone
+    // within a tenth of a lag of where a range's reach begins or ends is left out: its phase decides.
+    // Behind the chain, under a highest of 1000 Hz, 1050, 1200, 2000 and 2400 Hz read as 525, 600, 1000
+    // and 800 Hz.
     // @relation(CTN-YIN-045, scope=function)
     TEST(yin_accuracy, AToneAboveANarrowedRangeIsNotRejected) {
         constexpr std::array<std::array<double, 2>, 3> ranges{{{{80.0, 1000.0}}, {{200.0, 400.0}}, {{100.0, 120.0}}}};
         for (const std::array<double, 2>& range : ranges) {
+            const double twice = 24000.0 / range[0]; // twice the longest lag
             for (const wave kind : {wave::sine, wave::saw, wave::pulse}) {
-                const outside all = hear_outside(kind, range[0], range[1]);
+                const outside all = hear_outside(kind, range, k_short, twice);
                 EXPECT_GT(all.above, 0U) << name_of(kind) << " above " << range[1];
                 EXPECT_GT(all.below, 0U) << name_of(kind) << " below " << range[0];
                 EXPECT_EQ(all.unlike, 0U) << name_of(kind) << " above " << range[1];
                 EXPECT_EQ(all.invented, 0U) << name_of(kind) << " outside " << range[0] << " to " << range[1];
                 EXPECT_LT(all.none * 2, all.above) << name_of(kind) << " above " << range[1];
+                EXPECT_LT(all.off, kind == wave::sine ? 1.0 : 25.0) << name_of(kind) << " above " << range[1];
                 if (kind == wave::sine) {
                     EXPECT_EQ(all.first, all.above) << "a sine above " << range[1];
+                    EXPECT_GT(all.near_zero * 2, all.above) << "a sine above " << range[1];
                     EXPECT_GT(all.least, 0.9995) << "a sine outside " << range[0] << " to " << range[1];
                 }
             }
+            const outside high = hear_outside(wave::sine, range, 2.004, k_short);
+            EXPECT_EQ(high.unlike, 0U) << "a high sine above " << range[1];
+            EXPECT_LT(high.none * 2, high.above) << "a high sine above " << range[1];
+            EXPECT_LT(high.off, 25.0) << "a high sine above " << range[1];
+            if (!k_emulated) {
+                EXPECT_LT(high.first, high.above) << "a high sine above " << range[1];
+            }
+        }
+        if (!k_emulated) {
+            EXPECT_GT(hear_outside(wave::pulse, {{40.0, 1000.0}}, 300.0, 600.0).invented, 0U);
         }
         check_high_tones(1000.0 / 12000.0, {{1050.0, 525.0}, {1200.0, 600.0}, {2000.0, 1000.0}, {2400.0, 800.0}}, 1);
     }

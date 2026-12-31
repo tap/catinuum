@@ -60,10 +60,11 @@
 /// |             | results; noise near a tone's level; noise of a narrow band, which is given a pitch; a strong    |
 /// |             | second partial, read an octave high; a weak first one; stretched partials, read sharp; a tone   |
 /// |             | above the design's range, or above 0.221 cycles per sample whatever the range, which can be     |
-/// |             | read as a fraction of itself, unmarked; a tone below the lowest or far under a constant, which  |
-/// |             | has none; samples near the largest a float has, and a sample not finite without `sanitize`,     |
-/// |             | after which the chain has none until a reset; no low-pass; a level outside float's 1e-18 to     |
-/// |             | 1e16; the period within 0.01 frame of where the read is least, the most of it by a whole lag    |
+/// |             | read as a fraction of itself, unmarked; a sine or a saw below the range, or a tone far under a  |
+/// |             | constant, which has none; samples near the largest a float has, and a sample not finite without |
+/// |             | `sanitize`, after which the chain has none until a reset; no low-pass; a level outside float's  |
+/// |             | 1e-18 to 1e16; the period within 0.01 frame of where the read is least, the most of it by a     |
+/// |             | whole lag                                                                                       |
 ///
 /// Its requirements, @reqref{CTN-YIN-001} to @reqref{CTN-YIN-019}, are in `requirements/yin.sdoc`,
 /// with its limits after them.

@@ -157,7 +157,7 @@ The designer works in `float` alone, so a host calls it where it learns its rate
 it can refuse a spec. The next result is that of a detector which had the design from
 its reset: the sums run to the type's longest lag whatever the design's range. So the
 range bounds the search, and not the cost. Nor does it reject a tone above it: under this
-design 1200 Hz reads 600, at an aperiodicity near 0. One below it has no pitch.
+design 1200 Hz reads 600, at an aperiodicity near 0. Sines below it have no pitch.
 
 An image with that call links no software `double`
 (`link_gate.YinImageHasNoSoftwareDouble`, over the `yin` probe on the Arm cores).
@@ -223,7 +223,7 @@ room 33 %.
 
 ![A sung line in a room: the saw's results have gaps, and the vowel's have gaps and runs a twelfth high.](figures/pitch/room.svg)
 
-**Outside the range.** A tone under the type's lowest pitch, 40 Hz at 12 kHz, has no
+**Outside the range.** A sine under the type's lowest pitch, 40 Hz at 12 kHz, has no
 pitch; a lower one is a type of a longer `Longest`. With the example's highest of 0.175
 cycles per sample, a tone above 0.221, 2650 Hz there, is read as a fraction of itself, and
 nothing marks it: through the chain, 3, 4 and 5 kHz read 1500, 2000 and 1000 Hz.

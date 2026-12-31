@@ -332,12 +332,14 @@ measurement are the pull request's:
 
 - **CTN-YIN-045 is a limit of its own**, beside CTN-YIN-034, which speaks of a `highest` of 0.175
   and of tones over 0.221 cycles per sample. It says what a range does to a tone above it: a clean
-  sine is read at the first whole number of its periods that the range reaches, and has no pitch
-  where it reaches none.
+  sine of 4.53 frames or more is read at the first whole number of its periods that the range
+  reaches, and has no pitch where it reaches none; a shorter or a brighter tone less regularly so.
 - **It is measured on three ranges**, 80 to 1000, 200 to 400 and 100 to 120 Hz at 12 kHz, in
-  `float`, with a sine, a saw and a pulse, and behind the chain at four tones.
+  `float`, with a sine, a saw and a pulse, and behind the chain at four tones; and a pulse below a
+  fourth, 40 to 1000 Hz, which can be given a pitch.
 - **The card gives both**: above the design's range, and above 0.221 cycles per sample whatever the
-  range; and `yin_spec` says that its bounds reject no tone.
+  range; and that it is a sine or a saw below the range that has none, where it said a tone; and
+  `yin_spec` says that its bounds reject no tone. The Pitch page says a sine of both in the same way.
 
 ## 3. The rules, as catedyn adopts them
 
