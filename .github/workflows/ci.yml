@@ -5,19 +5,26 @@ name: CI
 # and Hexagon under qemu-hexagon, each at both check levels, against catenae at the commit
 # catenae.pin names (scripts/fetch_catenae.sh puts it at ../catenae, where the build finds it). The
 # cross legs take their toolchain files and their install scripts from that checkout, as catenae's
-# own legs do.
+# own legs do. Each leg builds the examples' programs with the battery, as catedyn's does, by the
+# default of CATINUUM_BUILD_EXAMPLES, and its CTest runs them (example.<name>). Each builds the C
+# ABI too, by the default of CATINUUM_BUILD_CAPI: a hosted leg and the sanitizers' its shared target,
+# whose battery and C11 consumer their CTest runs with the rest (capi.<name>, and on Linux the pin
+# of its exports), and a cross leg its objects, so that every target's sizes are held to the
+# manifest's capacities.
 #
-# The checks job runs catenae's source checks over this tree (workshop.toml), the requirements'
-# trace, StrictDoc's own reading of them, clang-format over every file and clang-tidy over every
-# unit, the bench's among them, and holds the ceilings' table of bench/README.md to its record. The
-# bench's counts and sizes are bench.yml's.
+# The checks job runs catenae's source checks over this tree (workshop.toml), the guide's pages
+# among what they read, the requirements' trace, clang-format over every file and clang-tidy over
+# every unit, the examples' and the bench's among them, and holds the ceilings' table of
+# bench/README.md to its record. The bench's counts and sizes are bench.yml's, and StrictDoc's own
+# reading of the requirements is docs.yml's, which builds the site.
+#
+# The notebooks job executes each notebook again against the shared target, catinuum_c, by catenae's
+# scripts/notebooks.py over this tree, in the environment catenae's notebooks/requirements.txt pins,
+# and compares what it prints and draws with what is committed.
 #
 # The nightly builds Linux GCC 13 and Clang 18 at both levels against catenae's main, off the
 # pin (-DCATINUUM_CHECK_PIN=OFF), so that a change to catenae that breaks catinuum is seen before
 # the pin moves to it. It runs none of the other legs, which the pin's next move runs.
-#
-# catedyn's workflow has a notebooks job: catinuum has no notebook yet, and the job joins with the
-# pull request that brings its first.
 on:
   push:
     branches: [main]
@@ -289,10 +296,10 @@ jobs:
       - name: The umbrella header includes every public header
         if: ${{ !cancelled() }}
         run: python3 ../catenae/scripts/check_umbrella.py --root .
-      - name: catenae's public surface alone
+      - name: catenae's public surface alone (the code, and the guide's listings)
         if: ${{ !cancelled() }}
         run: python3 ../catenae/scripts/check_detail.py --root .
-      - name: The length budgets (header comments, the README)
+      - name: The length budgets (header comments, the README, the guide's pages)
         if: ${{ !cancelled() }}
         run: python3 ../catenae/scripts/check_budgets.py --root .
       - name: The ceilings' table is bench/ceilings.json's
@@ -303,24 +310,6 @@ jobs:
         run: |
           python3 ../catenae/scripts/check_requirements.py --root . --checkout CAT=../catenae --trace trace.md
           { echo "### The requirements trace"; echo; cat trace.md; } >> "$GITHUB_STEP_SUMMARY"
-      # There is no site yet (PLAN.md, section 2), so no docs.yml reads the requirements with
-      # StrictDoc itself: the trace above is catenae's own parser. This is the export alone, as
-      # catenae's scripts/build_site.sh runs it, with catenae's documents beside catinuum's for the
-      # requirements of catenae's that a test here cites.
-      - name: StrictDoc reads the requirements (a warning is an error)
-        if: ${{ !cancelled() }}
-        shell: bash
-        run: |
-          python3 -m venv "$RUNNER_TEMP/strictdoc"
-          "$RUNNER_TEMP/strictdoc/bin/pip" install --quiet -r ../catenae/tools/strictdoc/requirements.txt
-          mkdir -p build-docs/cited/catenae
-          cp ../catenae/requirements/*.sdoc ../catenae/requirements/*.sgra build-docs/cited/catenae/
-          "$RUNNER_TEMP/strictdoc/bin/strictdoc" export --config requirements/strictdoc_config.py --formats html \
-            --output-dir build-docs/strictdoc requirements build-docs/cited 2>&1 | tee build-docs/strictdoc.log
-          if grep -qiE '\b(warning|error)\b' build-docs/strictdoc.log; then
-            echo "::error::StrictDoc reported a warning or an error"
-            exit 1
-          fi
       - name: clang-tidy (every finding an error)
         if: ${{ !cancelled() }}
         run: |
@@ -331,12 +320,46 @@ jobs:
           print('\n'.join(f for f in dict.fromkeys(files) if f.startswith(here) and '_deps' not in f))" \
             | xargs -P 4 -n 1 clang-tidy-18 -p build --quiet --warnings-as-errors='*'
 
+  notebooks:
+    name: Notebooks (Linux GCC 13, Python 3.12)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+
+      - name: Fetch catenae at the pin
+        run: scripts/fetch_catenae.sh
+
+      - name: Build the shared target
+        env:
+          CXX: g++-13
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCATINUUM_BUILD_TESTS=OFF -DCATINUUM_BUILD_EXAMPLES=OFF
+          cmake --build build --target catinuum_c -j 4
+
+      - name: The pinned environment
+        run: |
+          python3 --version
+          python3 -m venv "$RUNNER_TEMP/notebooks"
+          "$RUNNER_TEMP/notebooks/bin/pip" install --quiet -r ../catenae/notebooks/requirements.txt
+
+      # The figures are drawn in Inter, whose text's extents set every figure's layout
+      # (catenae's notebooks/figures.py); pip does not carry it.
+      - name: The figures' font
+        run: |
+          ../catenae/scripts/apt_install.sh --no-install-recommends fonts-inter
+          dpkg-query -W fonts-inter
+
+      - name: Execute every notebook again and compare
+        run: '"$RUNNER_TEMP/notebooks/bin/python" ../catenae/scripts/notebooks.py --root . check'
+
   # The one check a protected main would require of this workflow: every job passed, or was
   # skipped by its kind of run (the nightly's job on every other, the rest on the nightly).
   gate:
     name: CI gate
     if: always()
-    needs: [hosted, nightly, sanitizers, cortex-m, hexagon, checks]
+    needs: [hosted, nightly, sanitizers, cortex-m, hexagon, checks, notebooks]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

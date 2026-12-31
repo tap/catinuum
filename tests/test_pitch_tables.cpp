@@ -1,6 +1,6 @@
 /// @file test_pitch_tables.cpp
-/// @brief The table of bench/pitch_tables.h, the low-pass the ratchet's rows and the probe set `yin`
-/// run, against catenae's designer.
+/// @brief The table of examples/pitch_tables.h, the low-pass the example's chains, the ratchet's rows
+/// and the probe set `yin` run, against catenae's designer.
 //
 // Copyright 2026 Timothy Place
 //
@@ -55,7 +55,7 @@ namespace {
     // makes at a cutoff of 0.2: its section, its latency, its tails and its residue.
     // @relation(CAT-BIQUAD-DESIGN-005, scope=function)
     TEST(pitch_tables, TheLowPassIsTheDesigners) {
-        constexpr auto table = bench::low_pass_at_0_2;
+        constexpr auto table = example::low_pass_at_0_2;
         const auto     spec  = catenae::butterworth_spec{}.with_cutoff(0.2);
         const auto     made  = catenae::butterworth_design<float, 2>::from_spec(spec);
         ASSERT_TRUE(made.has_value());

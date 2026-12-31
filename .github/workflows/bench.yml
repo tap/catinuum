@@ -154,7 +154,7 @@ jobs:
         run: |
           toolchain="$(echo '${{ matrix.toolchain }}' | sed "s|CATENAE/|$CATENAE/|")"
           cmake -S . -B build-catinuum -DCMAKE_BUILD_TYPE=Release $toolchain \
-            -DCATINUUM_BUILD_TESTS=OFF -DCATINUUM_BUILD_BENCH=ON
+            -DCATINUUM_BUILD_TESTS=OFF -DCATINUUM_BUILD_EXAMPLES=OFF -DCATINUUM_BUILD_CAPI=OFF -DCATINUUM_BUILD_BENCH=ON
           cmake --build build-catinuum -j 4
 
       - name: Count the rows against bench/baselines.json
@@ -170,7 +170,7 @@ jobs:
         run: |
           toolchain="$(echo '${{ matrix.toolchain }}' | sed "s|CATENAE/|$CATENAE/|")"
           cmake -S . -B build-size -DCMAKE_BUILD_TYPE=MinSizeRel $toolchain \
-            -DCATINUUM_BUILD_TESTS=OFF -DCATINUUM_BUILD_BENCH=ON
+            -DCATINUUM_BUILD_TESTS=OFF -DCATINUUM_BUILD_EXAMPLES=OFF -DCATINUUM_BUILD_CAPI=OFF -DCATINUUM_BUILD_BENCH=ON
           cmake --build build-size -j 4 --target $(sed -n '/^\[ceilings.probes\]/,$ s/^\([a-z_0-9]*\) = .*/catinuum_probe_\1 catinuum_stack_\1/p' workshop.toml)
       - name: Sizes, start-up and stack, gated against bench/ceilings.json
         if: ${{ !cancelled() && matrix.key != 'host' }}

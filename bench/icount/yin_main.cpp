@@ -16,9 +16,9 @@
 //                                       220 Hz at 12 kHz, a period of 54.5 frames, which it finds
 //   catinuum_icount_pitch_f32           2: the chain by 4, sanitize<float, 1> | iir_down_by<float, 1,
 //                                       4, economy> | butterworth<float, 1, 2> | tap{detector}, its
-//                                       low-pass pitch_tables.h's, in calls of 48 frames of white
-//                                       noise at the full rate: 19,200 frames, 4,800 of the
-//                                       detector's, 40 results
+//                                       low-pass examples/pitch_tables.h's, in calls of 48 frames
+//                                       of white noise at the full rate: 19,200 frames, 4,800 of
+//                                       the detector's, 40 results
 //   catinuum_icount_callmax_pitch_f32   3: the same chain over noise that comes again every 1,196
 //                                       frames, 299 of the detector's input, which it reads as a
 //                                       period of 299 frames after many dips: the worst single call
@@ -96,7 +96,7 @@ namespace {
 
 #if CATINUUM_YIN_ROW >= 2
     constexpr auto k_path = catenae::sanitize<float, 1>{} | catenae::iir_down_by<float, 1, 4, catenae::economy>{}
-                            | catenae::butterworth<float, 1, 2>{bench::low_pass_at_0_2} | catenae::tap{k_detector};
+                            | catenae::butterworth<float, 1, 2>{example::low_pass_at_0_2} | catenae::tap{k_detector};
     using path_t = decltype(k_path);
 
     CATENAE_CONSTINIT catenae::memory_of<path_t> s_memory{};

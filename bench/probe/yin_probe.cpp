@@ -18,9 +18,9 @@
 //             measures the call that ends a hop over a sawtooth whose window is full, which
 //             searches the lags, takes a dip and reads its period
 //
-// The low-pass is pitch_tables.h's table and the decimator's coefficients are catenae's constants,
-// so the designer the image links is the detector's own, which works in float alone: the gate
-// (catenae's scripts/link_gate.py, link_gate.YinImageHasNoSoftwareDouble) finds no routine of
+// The low-pass is examples/pitch_tables.h's table and the decimator's coefficients are catenae's
+// constants, so the designer the image links is the detector's own, which works in float alone: the
+// gate (catenae's scripts/link_gate.py, link_gate.YinImageHasNoSoftwareDouble) finds no routine of
 // software double and no double function of the maths library in the chain, CTN-YIN-018 over the
 // chain where tests/link/yin_made_at_run_time.cpp holds it over the detector alone.
 //
@@ -61,7 +61,7 @@ namespace catinuum_probe {
 
     /// The chain, with the detector of `yin_spec<float>{}` until `probe_design()` sets another.
     constexpr auto pitch_at_rest = catenae::sanitize<float, 1>{} | catenae::iir_down_by<float, 1, 4, catenae::economy>{}
-                                   | catenae::butterworth<float, 1, 2>{bench::low_pass_at_0_2}
+                                   | catenae::butterworth<float, 1, 2>{example::low_pass_at_0_2}
                                    | catenae::tap{*detector::from_spec(catinuum::yin_spec<float>{})};
     using pitch_t = decltype(pitch_at_rest);
 
