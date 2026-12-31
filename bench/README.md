@@ -40,7 +40,8 @@ the frame's count:
 
 ```sh
 cmake -S . -B build-m4f -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=../catenae/cmake/arm-cortex-m4-mps2.cmake \
-      -DCATENAE_M4_FPU=ON -DCATINUUM_BUILD_TESTS=OFF -DCATINUUM_BUILD_EXAMPLES=OFF -DCATINUUM_BUILD_BENCH=ON
+      -DCATENAE_M4_FPU=ON -DCATINUUM_BUILD_TESTS=OFF -DCATINUUM_BUILD_EXAMPLES=OFF -DCATINUUM_BUILD_CAPI=OFF \
+      -DCATINUUM_BUILD_BENCH=ON
 cmake --build build-m4f
 qemu-system-arm -M mps2-an386 -nographic -semihosting -d plugin -plugin /tmp/libinsncount.so \
     -kernel build-m4f/bench/icount/catinuum_icount_pitch_f32
@@ -63,7 +64,7 @@ count them on the host (valgrind on `PATH`), or on a QEMU key with `--key` and `
 
 ```sh
 cmake -S . -B build-bench -DCMAKE_BUILD_TYPE=Release -DCATINUUM_BUILD_TESTS=OFF -DCATINUUM_BUILD_EXAMPLES=OFF \
-      -DCATINUUM_BUILD_BENCH=ON
+      -DCATINUUM_BUILD_CAPI=OFF -DCATINUUM_BUILD_BENCH=ON
 cmake --build build-bench
 python3 ../catenae/scripts/icount.py --key host --build-dir build-bench/bench/icount --prefix catinuum_icount_ \
       --baselines bench/baselines.json
@@ -106,7 +107,8 @@ measure on a key (`arm-none-eabi-gcc` and `qemu-system-arm` on `PATH`):
 
 ```sh
 cmake -S . -B build-size -DCMAKE_BUILD_TYPE=MinSizeRel -DCMAKE_TOOLCHAIN_FILE=../catenae/cmake/arm-cortex-m4-mps2.cmake \
-      -DCATENAE_M4_FPU=ON -DCATINUUM_BUILD_TESTS=OFF -DCATINUUM_BUILD_EXAMPLES=OFF -DCATINUUM_BUILD_BENCH=ON
+      -DCATENAE_M4_FPU=ON -DCATINUUM_BUILD_TESTS=OFF -DCATINUUM_BUILD_EXAMPLES=OFF -DCATINUUM_BUILD_CAPI=OFF \
+      -DCATINUUM_BUILD_BENCH=ON
 cmake --build build-size
 python3 ../catenae/scripts/ceilings.py measure --root . --key m4f --build-dir build-size
 ctest --test-dir build-size -L link_gate

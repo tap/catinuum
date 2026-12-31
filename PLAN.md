@@ -170,6 +170,47 @@ The example (`examples/pitch.h`, `pitch.cpp`):
 - **Every leg builds and runs the example** by the default of `CATINUUM_BUILD_EXAMPLES`, as
   catedyn's legs do theirs; `bench.yml` turns it off, as catedyn's does.
 
+The C ABI (`capi/`, `tests/capi/`, `notebooks/catinuum_py.py`):
+
+- **The entries' names.** The chain at each factor is `pitch_by_2`, `pitch_by_3`, `pitch_by_4`,
+  `pitch_by_8` and `pitch_by_16`, the example's own name; the chain by 4 with a part left out is
+  `pitch_unsanitized` or `pitch_unfiltered`; the detector alone is `detector`.
+- **"Without `sanitize` and without the low-pass" is two chains**, each the chain by 4 with one part
+  left out and the meter kept, so the notebook shows what each part is for by itself.
+- **One row reads one quantity**, by the glossary's word: `period`, in frames of the detector's own
+  input, 0 for no pitch; `aperiodicity`; and `level`, the meter's reading in dBFS, minus infinity
+  for silence. No row gives hertz: the rate is the host's, and a notebook divides.
+- **A fourth row, `results`**, which the design does not name: the detector's count of results since
+  the reset, so that a caller whose calls are no whole hop knows which call brought a result.
+- **The detector alone is the example's type**, `yin<float, 1, 300, 120, 360>`, in a chain of its
+  one tap, which passes its input; it ships as the example's design, and
+  `make(lowest, highest, threshold)` takes the spec's three members as doubles, pitches in cycles
+  per sample, and returns the designer's status. A number `float` does not reach is given to the
+  designer as an infinity, which it refuses: a cast there is undefined.
+- **Two more rows on the detector alone**, which the design does not name, for the notebook: `lags`,
+  the shortest and the longest lag its design searches, and `difference`, the difference function
+  its latest result was read from, at lags 0 to 309. The second reads the state's member `curve`,
+  as the battery's test of CTN-YIN-004 does, since no result shows it: if a state's member is not
+  to be read outside the battery, that row goes, and the notebook's figure of the function with it.
+- **No requirement of catinuum's own.** catedyn's C ABI has none: the battery cites catenae's
+  CAT-CAPI-001 to 007, here over catinuum's manifest, and CTN-YIN-004 where it reads the difference
+  function.
+- **The capacities** are each entry's largest size in whole 64-byte lines, as catenae's are. The
+  sizes were read on x86-64 at both check levels and are the same there
+  (`catinuum_c_<name>_layout`), and the definitions' assertions held them where the objects were
+  compiled, for the four Cortex-M targets and for Hexagon; MSVC and AppleClang were not built. A leg
+  whose sizes pass a capacity stops at that assertion, and the row is then raised.
+- **`capi` is in `workshop.toml`'s `[public_surface]`**, which catedyn's list leaves out: the
+  definitions include catenae's `capi/` headers, which name no `detail`.
+- **Every leg builds the C ABI** by the default of `CATINUUM_BUILD_CAPI`, as catedyn's legs do
+  theirs, a cross leg its objects alone; `bench.yml` turns it off, as catedyn's does. The notebooks
+  job of `ci.yml` is left to the notebook.
+- **`notebooks/catinuum_py.py` comes with the C ABI**, ahead of the notebook: it is how the shared
+  target was tried from Python, and the notebook's first cell imports it.
+- **The battery's makes of the detector** take 48 to 1500 Hz at 12 kHz and a threshold of 0.15, and
+  its signal a tone in noise whose dip lies between that threshold and the example's, so that the
+  threshold the numbers gave is heard and not only stored.
+
 ## 3. The rules, as catedyn adopts them
 
 By P6 and row O4. catenae's decisions by name, as catenae's `PLAN.md` words them, with
@@ -206,22 +247,29 @@ and `namespace.h`; `catinuum/catinuum.h` includes every public header. It is hea
 detector's designer being a constant expression, so the target `catinuum` is an interface library
 until a source is compiled. `requirements/` holds the StrictDoc documents (`yin.sdoc`, CTN-YIN-).
 `tests/` is the battery: one image, `catinuum_tests_yin` (`test_yin.cpp`, the promises, over
-`yin_support.h` and its pins in `support/yin_fingerprints.h`; `test_yin_accuracy.cpp`; and the limits,
-`test_yin_limits.cpp`, `test_yin_limits_notes.cpp` and `test_yin_limits_rooms.cpp`),
-the compile-fail cases (`tests/compile_fail/yin_*.cpp`), the link cases (`tests/link/`, over the
-fixture of `tests/fixtures/`) and, on the Cortex-M legs, the link gate over a `float` detector's
-image. `examples/` is what the pages include: `pitch.h`, the chain ahead of the detector at its five
+`yin_support.h` and its pins in `support/yin_fingerprints.h`; `test_yin_accuracy.cpp`; and the
+limits, `test_yin_limits.cpp`, `test_yin_limits_notes.cpp` and `test_yin_limits_rooms.cpp`), the
+compile-fail cases (`tests/compile_fail/yin_*.cpp`), the link cases (`tests/link/`, over the fixture
+of `tests/fixtures/`) and, on the Cortex-M legs, the link gate over a `float` detector's image.
+`examples/` is what the pages include: `pitch.h`, the chain ahead of the detector at its five
 factors, with a level meter beside the detector, the factor a rate takes and a period as hertz;
 `pitch.cpp`, a host that picks the chain for its rate and prints what it reads, which CTest runs on
 every leg (`example.pitch`); `pitch_tables.h`, the chain's low-pass as a table, which
 `tests/test_pitch_tables.cpp` checks; and `flush_to_zero.h`, what a host does once on its audio
-thread. `bench/` is the harness, built with `-DCATINUUM_BUILD_BENCH=ON`: the ratchet's four rows
-(`icount/yin_main.cpp`), the probe set `yin` (`probe/yin_probe.cpp`), both over that table, their
-records (`baselines.json`, `ceilings.json`) and `README.md`, which says what each row runs and names
-the Bench run a record was copied from. `docs/design/yin.md` is the detector's design, with its sketch
-(`docs/sketches/yin/`, throwaway evidence: nothing is copied from it unread) and the record of its
-two readings (`docs/audits/2026-12-26-yin-design.md`), each carried from catenae; `NOTICE.md` names
-the commits.
+thread. `capi/` is the C ABI, catenae's machinery over catinuum's manifest under the prefix
+`catinuum_c_`: `catinuum_manifest.h`, one section, `pitch`, of eight entries (the example's chain at
+each factor, the chain by 4 without `sanitize` and without its low-pass, and the detector alone,
+made from a spec's numbers), each with rows that read what its analyzers hold; `catinuum_c.h`, the C
+header; `pitch.cpp`, the section's definitions; and `exports.txt`, the 79 functions the shared
+target `catinuum_c` exports and nothing else. Its battery is `tests/capi/` (`test_capi.cpp`, each
+entry against its chain bit for bit, and `consumer.c`, a C11 caller), and `notebooks/catinuum_py.py`
+loads the shared target for a notebook through catenae's bridge. `bench/` is the harness, built with
+`-DCATINUUM_BUILD_BENCH=ON`: the ratchet's four rows (`icount/yin_main.cpp`), the probe set `yin`
+(`probe/yin_probe.cpp`), both over that table, their records (`baselines.json`, `ceilings.json`) and
+`README.md`, which says what each row runs and names the Bench run a record was copied from.
+`docs/design/yin.md` is the detector's design, with its sketch (`docs/sketches/yin/`, throwaway
+evidence: nothing is copied from it unread) and the record of its two readings
+(`docs/audits/2026-12-26-yin-design.md`), each carried from catenae; `NOTICE.md` names the commits.
 
 ## 5. Build and test
 
@@ -233,10 +281,11 @@ ctest --test-dir build --output-on-failure     # -L compile_fail, -L link; -L li
 ```
 
 The examples' programs are built with the battery and run by CTest (`ctest -R '^example\.'`);
-`-DCATINUUM_BUILD_EXAMPLES=OFF` leaves them out. The bench is `-DCATINUUM_BUILD_BENCH=ON`, at
-`boundary` alone; `bench/README.md` has the commands
-that count its rows and measure its probes with catenae's `scripts/icount.py` and
-`scripts/ceilings.py`.
+`-DCATINUUM_BUILD_EXAMPLES=OFF` leaves them out. The C ABI is built with them, its objects on every
+target and on a host the shared target `catinuum_c`, whose battery, C11 consumer and, on Linux,
+exports' pin CTest runs (`ctest -L capi`); `-DCATINUUM_BUILD_CAPI=OFF` leaves it out. The bench is
+`-DCATINUUM_BUILD_BENCH=ON`, at `boundary` alone; `bench/README.md` has the commands that count its
+rows and measure its probes with catenae's `scripts/icount.py` and `scripts/ceilings.py`.
 
 catenae's source checks read this tree's `workshop.toml` when given `--root .`: `check_guards.py`,
 `check_layout.py`, `check_umbrella.py`, `check_detail.py`, `check_budgets.py`,
@@ -250,9 +299,10 @@ catenae's `CLAUDE.md` says.
 Linux GCC 13 and Clang 18, Windows MSVC, macOS AppleClang, ASan with UBSan, the Cortex-M4 with soft
 float, the M4F, the M33 and the M55 under `qemu-system-arm`, and Hexagon under `qemu-hexagon`, each
 at C++17 and both check levels, against catenae at the pin (`.github/workflows/ci.yml`), the
-examples' programs built and run with the battery on each. A job runs
-the source checks, the trace, StrictDoc's export of the requirements, clang-format and clang-tidy.
-The nightly builds Linux GCC 13 and Clang 18 at both levels against catenae's `main`.
+examples' programs built and run with the battery on each, and the C ABI built on each: its shared
+target and its battery on the hosted legs and the sanitizers', its objects on the cross legs. A job
+runs the source checks, the trace, StrictDoc's export of the requirements, clang-format and
+clang-tidy. The nightly builds Linux GCC 13 and Clang 18 at both levels against catenae's `main`.
 
 `.github/workflows/bench.yml` is catedyn's with catinuum's names: on catenae's six keys it counts
 the rows against `bench/baselines.json`, and on the five QEMU keys measures the probes against
@@ -268,7 +318,7 @@ first pull request's choice (section 2):
 |---|---|---|
 | 1 | **The detector in `float` and `double`**: the header and its kernel, the requirements, the battery, on the build this file describes, with the link gate over the detector's own image (CTN-YIN-018). Without the ratchet and the probe set. | Done: pull request 1. |
 | 2 | **The ratchet's rows and the probe set**: the detector's counted workloads, and the probe set `yin`, the chain by 4 with a design made at run time, with its ceilings and `link_gate.YinImageHasNoSoftwareDouble` over it (the design's section 11.2). | Done: pull request 2. Its baselines and ceilings are its own Bench run's, 52885209560. |
-| 3 | **The pages**: the example, the C ABI's section, the notebook, the guide's page and the glossary's rows (*lag*, *period*, *aperiodicity*), with the site. | Under way. The example is written: `examples/pitch.h` and `pitch.cpp`, with the low-pass's table moved beside them, built and run on every leg. |
+| 3 | **The pages**: the example, the C ABI's section, the notebook, the guide's page and the glossary's rows (*lag*, *period*, *aperiodicity*), with the site. | Under way. The example is written: `examples/pitch.h` and `pitch.cpp`, with the low-pass's table moved beside them, built and run on every leg. The C ABI's section is written: `capi/pitch.cpp` over `capi/catinuum_manifest.h`, the shared target `catinuum_c`, its battery (`tests/capi/`) and the bridge's `notebooks/catinuum_py.py`. |
 | 4 | **Fixed point**, after a model and the maintainer's reading of it. | |
 
 After the detector: **pitch shifting and time stretching**. TD-PSOLA and a phase vocoder are named

@@ -42,8 +42,18 @@ the chain for its rate by two function pointers and, in callbacks of 48 frames, 
 and the meter where a result is ready, over a tone, noise and silence at five rates. CTest runs it
 on every leg (`example.pitch`), judged by its `CATENAE_EXAMPLE_DONE ok=1` line. An example is
 written in the shortest forms the library has, names no decision and no section of a plan, and
-includes `flush_to_zero.h` where its chain has a recursive stage. What each part of that pull
-request chose is under `PLAN.md` section 2's table, in its own list.
+includes `flush_to_zero.h` where its chain has a recursive stage. The C ABI is written too
+(`capi/`, catenae's machinery over `capi/catinuum_manifest.h` under the prefix `catinuum_c_`): the
+section `pitch` (`capi/pitch.cpp`), the example's chain at each factor (`pitch_by_2` to
+`pitch_by_16`), the chain by 4 without `sanitize` (`pitch_unsanitized`) and without its low-pass
+(`pitch_unfiltered`), each read by `period`, `aperiodicity`, `results` and `level`, and the detector
+alone (`detector`), made from a spec's numbers by `make`, with `lags` and `difference` beside its
+result; the shared target `catinuum_c`, whose 79 exports `capi/exports.txt` pins; its battery
+(`tests/capi/test_capi.cpp`, each entry against its chain bit for bit, and the C11 `consumer.c`),
+which cites catenae's CAT-CAPI-001 to 007; and `notebooks/catinuum_py.py`, which loads it through
+catenae's bridge. A row added to the manifest is added to `capi/exports.txt` and run by the battery
+in the same change. What each part of that pull request chose is under `PLAN.md` section 2's table,
+in its own list.
 
 ## How to work here
 
@@ -127,10 +137,17 @@ battery by default, `CATINUUM_BUILD_EXAMPLES`, and CTest runs each as `example.<
 (`ctest -R '^example\.'`), on the cross legs under the emulator; one that runs past 120 s on the
 soft-float M4 names its own `TIMEOUT`.
 
-The bench is `-DCATINUUM_BUILD_BENCH=ON` (with `-DCATINUUM_BUILD_TESTS=OFF` and
-`-DCATINUUM_BUILD_EXAMPLES=OFF` where only it is wanted), at `boundary` alone, Release for the rows
-and MinSizeRel for the probes; the compile database the checks read is configured with it on, so
-clang-tidy and the naming check read `examples/` and `bench/`:
+The C ABI is built by default too, `CATINUUM_BUILD_CAPI`: its objects on every target, where each
+entry's sizes are held to the manifest's capacities, and on a host the shared target `catinuum_c`
+(`build/capi/libcatinuum_c.so` on Linux), with its battery, the C11 consumer and, on Linux, the pin
+of its exports (`ctest -L capi`). From Python, with catenae's `notebooks/` and this tree's on the
+path and numpy installed, `import catinuum_py as catinuum; lib = catinuum.load()`.
+
+The bench is `-DCATINUUM_BUILD_BENCH=ON` (with `-DCATINUUM_BUILD_TESTS=OFF`,
+`-DCATINUUM_BUILD_EXAMPLES=OFF` and `-DCATINUUM_BUILD_CAPI=OFF` where only it is wanted), at
+`boundary` alone, Release for the rows and MinSizeRel for the probes; the compile database the
+checks read is configured with it on, so clang-tidy and the naming check read `examples/` and
+`bench/`:
 
 ```sh
 python3 $C/icount.py --key host --build-dir build-bench/bench/icount --prefix catinuum_icount_ \
@@ -139,21 +156,23 @@ python3 $C/ceilings.py measure --root . --key m4f --build-dir build-size   # the
 ctest --test-dir build-size -L link_gate             # on an Arm key
 ```
 
-`.github/workflows/ci.yml` runs every leg, each at both levels and with the examples, with a nightly
-against catenae's `main`; `.github/workflows/bench.yml` counts the rows on catenae's six keys and
-measures the probes on the five under QEMU. There is no site yet, and no `docs.yml`: catenae's
-`scripts/build_site.sh` needs a guide and a Doxyfile, which come with the pages; until then the
-checks job runs StrictDoc's export alone.
+`.github/workflows/ci.yml` runs every leg, each at both levels and with the examples and the C ABI,
+with a nightly against catenae's `main`; `.github/workflows/bench.yml` counts the rows on catenae's
+six keys and measures the probes on the five under QEMU. There is no site yet, and no `docs.yml`:
+catenae's `scripts/build_site.sh` needs a guide and a Doxyfile, which come with the pages; until
+then the checks job runs StrictDoc's export alone.
 
 ## Where things are
 
 `include/catinuum/` the library (`catinuum.h` every public header, `namespace.h` the macros that
 open its namespace); `tests/` the battery, with `tests/compile_fail/`, `tests/link/` and
 `tests/fixtures/`; `examples/` what the pages include, each program run by CTest, with the tables
-the bench's rows and probes run too (`pitch_tables.h`); `bench/` the harness's workloads
-(`icount/`), probes (`probe/`) and records, with `bench/README.md`;
-`requirements/` the StrictDoc documents, with catenae's grammar and catinuum's configuration;
-`docs/design/` the designs a stage or an analyzer is written from, `docs/audits/` their readings,
-`docs/sketches/` throwaway evidence; `cmake/catinuum_catenae.cmake` how catenae is found and held
-to the pin, `scripts/fetch_catenae.sh` what fetches it; `workshop.toml` the names catenae's source
-checks read this tree by; `NOTICE.md` what was carried from catenae, and the commit of each.
+the bench's rows and probes run too (`pitch_tables.h`); `capi/` the C ABI (the manifest, the C
+header, a definitions file a section, the exports' list and the version script), `tests/capi/` its
+battery and `notebooks/` the bridge that loads it; `bench/` the harness's workloads (`icount/`),
+probes (`probe/`) and records, with `bench/README.md`; `requirements/` the StrictDoc documents, with
+catenae's grammar and catinuum's configuration; `docs/design/` the designs a stage or an analyzer is
+written from, `docs/audits/` their readings, `docs/sketches/` throwaway evidence;
+`cmake/catinuum_catenae.cmake` how catenae is found and held to the pin, `scripts/fetch_catenae.sh`
+what fetches it; `workshop.toml` the names catenae's source checks read this tree by; `NOTICE.md`
+what was carried from catenae, and the commit of each.

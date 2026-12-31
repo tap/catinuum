@@ -6,7 +6,11 @@ name: CI
 # catenae.pin names (scripts/fetch_catenae.sh puts it at ../catenae, where the build finds it). The
 # cross legs take their toolchain files and their install scripts from that checkout, as catenae's
 # own legs do. Each leg builds the examples' programs with the battery, as catedyn's does, by the
-# default of CATINUUM_BUILD_EXAMPLES, and its CTest runs them (example.<name>).
+# default of CATINUUM_BUILD_EXAMPLES, and its CTest runs them (example.<name>). Each builds the C
+# ABI too, by the default of CATINUUM_BUILD_CAPI: a hosted leg and the sanitizers' its shared target,
+# whose battery and C11 consumer their CTest runs with the rest (capi.<name>, and on Linux the pin
+# of its exports), and a cross leg its objects, so that every target's sizes are held to the
+# manifest's capacities.
 #
 # The checks job runs catenae's source checks over this tree (workshop.toml), the requirements'
 # trace, StrictDoc's own reading of them, clang-format over every file and clang-tidy over every
@@ -17,8 +21,8 @@ name: CI
 # pin (-DCATINUUM_CHECK_PIN=OFF), so that a change to catenae that breaks catinuum is seen before
 # the pin moves to it. It runs none of the other legs, which the pin's next move runs.
 #
-# catedyn's workflow has a notebooks job: catinuum has no notebook yet, and the job joins with the
-# pull request that brings its first.
+# catedyn's workflow has a notebooks job: catinuum has no notebook yet, and the job joins with its
+# first, which the shared target and notebooks/catinuum_py.py are ready for.
 on:
   push:
     branches: [main]
