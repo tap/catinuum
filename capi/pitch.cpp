@@ -7,7 +7,6 @@
 
 #include "pitch.h"
 
-#include <cstddef>
 #include <cstdint>
 #include <limits>
 
@@ -49,12 +48,11 @@ namespace catenae_c_types {
                 out[0] = catenae::stage<example::detector_t>(c).results_ready(held(st));
             }
 
-          protected:
+          private:
             static const example::detector_t::state& held(const catenae::state_of<type>& st) noexcept {
                 return type::template stage_state<example::detector_t>(st);
             }
 
-          private:
             static const catinuum::yin_result<float>& latest(const type&                    c,
                                                              const catenae::state_of<type>& st) noexcept {
                 return catenae::stage<example::detector_t>(c).result(held(st))[0];
@@ -85,18 +83,14 @@ namespace catenae_c_types {
                                            | catenae::iir_down_by<float, 1, 4, catenae::economy>{}
                                            | catenae::tap{example::level_t{}} | catenae::tap{example::detector};
 
-        /// A number of the caller's in float, an infinity where float does not reach it: a cast
-        /// there is undefined. The designer refuses the infinity.
+        /// A number of the caller's in float. Past float's largest it is an infinity, since a cast
+        /// there is undefined, and the designer refuses an infinity. Nearer 0 than float reaches it
+        /// is 0, and a pitch of 0 is one not given.
         inline float single(double v) noexcept {
             constexpr double most = static_cast<double>(std::numeric_limits<float>::max());
             constexpr float  past = std::numeric_limits<float>::infinity();
             return v > most ? past : v < -most ? -past : static_cast<float>(v);
         }
-
-        /// The lags a detector of the example's type sums: 0 to its longest period and 9 past it.
-        inline constexpr std::size_t lags = 310;
-        static_assert(sizeof(example::detector_t::state::curve) == lags * sizeof(float),
-                      "catinuum_c: the difference function's lags are the manifest row's count");
 
     } // namespace pitch
 
@@ -167,16 +161,6 @@ namespace catenae_c_types {
             const auto& design = catenae::stage<example::detector_t>(c).design();
             out[0]             = design.shortest();
             out[1]             = design.longest();
-        }
-
-        /// The difference function the latest result was read from, at lags 0 to 309: at each the
-        /// sum over the window of the square of a frame less the frame that many before it, 0 at
-        /// lag 0. All zeros before the first result.
-        static void difference(const type&, const catenae::state_of<type>& st, float* out) noexcept {
-            const auto& curve = held(st).curve;
-            for (std::size_t k = 0; k < pitch::lags; ++k) {
-                out[k] = curve[k];
-            }
         }
     };
 

@@ -192,16 +192,20 @@ The C ABI (`capi/`, `tests/capi/`, `notebooks/catinuum_py.py`):
 - **The detector alone is the example's type**, `yin<float, 1, 300, 120, 360>`, in a chain of its
   one tap, which passes its input; it ships as the example's design, and
   `make(lowest, highest, threshold)` takes the spec's three members as doubles, pitches in cycles
-  per sample, and returns the designer's status. A number `float` does not reach is given to the
-  designer as an infinity, which it refuses: a cast there is undefined.
-- **Two more rows on the detector alone**, which the design does not name, for the notebook: `lags`,
-  the shortest and the longest lag its design searches, and `difference`, the difference function
-  its latest result was read from, at lags 0 to 309. The second reads the state's member `curve`,
-  as the battery's test of CTN-YIN-004 does, since no result shows it: if a state's member is not
-  to be read outside the battery, that row goes, and the notebook's figure of the function with it.
+  per sample, and returns the designer's status. A number past `float`'s largest is refused, as the
+  designer refuses an infinity, and is never cast, which would be undefined; a pitch nearer 0 than
+  `float` reaches is one not given, as a 0 is.
+- **One more row on the detector alone**, which the design does not name, for the notebook: `lags`,
+  the shortest and the longest lag its design searches. No row gives the difference function: only
+  the state's member `curve` holds it, which the header says nothing reads after a call, so a
+  notebook computes the function from the method's formula and holds the detector's period and
+  aperiodicity against it.
 - **No requirement of catinuum's own.** catedyn's C ABI has none: the battery cites catenae's
-  CAT-CAPI-001 to 007, here over catinuum's manifest, and CTN-YIN-004 where it reads the difference
-  function.
+  CAT-CAPI-001 to 007, here over catinuum's manifest.
+- **What every chain entry is run over.** Beside a tone and noise, two sines above the detector's
+  range, of 4 and 5.2 frames a period of its input, with a frame that is not a number in each: an
+  entry without its `sanitize`, or whose detector has another shortest lag, reads one of them
+  otherwise. The chain without `sanitize` is given the sines finite.
 - **The capacities** are each entry's largest size in whole 64-byte lines, as catenae's are. The
   sizes were read on x86-64 at both check levels and are the same there
   (`catinuum_c_<name>_layout`), and the definitions' assertions held them where the objects were
@@ -290,7 +294,8 @@ not met yet: the detector has no transform.
 and `namespace.h`; `catinuum/catinuum.h` includes every public header. It is headers alone, the
 detector's designer being a constant expression, so the target `catinuum` is an interface library
 until a source is compiled. `requirements/` holds the StrictDoc documents (`yin.sdoc`, CTN-YIN-).
-`tests/` is the battery: one image, `catinuum_tests_yin` (`test_yin.cpp`, the promises, over
+`tests/` is the battery, in two images: the C ABI's, `catinuum_capi_tests`, under `tests/capi/`
+(below), and the detector's, `catinuum_tests_yin` (`test_yin.cpp`, the promises, over
 `yin_support.h` and its pins in `support/yin_fingerprints.h`; `test_yin_accuracy.cpp`; and the
 limits, `test_yin_limits.cpp`, `test_yin_limits_notes.cpp` and `test_yin_limits_rooms.cpp`), the
 compile-fail cases (`tests/compile_fail/yin_*.cpp`), the link cases (`tests/link/`, over the fixture
@@ -304,7 +309,7 @@ thread. `capi/` is the C ABI, catenae's machinery over catinuum's manifest under
 `catinuum_c_`: `catinuum_manifest.h`, one section, `pitch`, of eight entries (the example's chain at
 each factor, the chain by 4 without `sanitize` and without its low-pass, and the detector alone,
 made from a spec's numbers), each with rows that read what its analyzers hold; `catinuum_c.h`, the C
-header; `pitch.cpp`, the section's definitions; and `exports.txt`, the 79 functions the shared
+header; `pitch.cpp`, the section's definitions; and `exports.txt`, the 78 functions the shared
 target `catinuum_c` exports and nothing else. Its battery is `tests/capi/` (`test_capi.cpp`, each
 entry against its chain bit for bit, and `consumer.c`, a C11 caller), and `notebooks/catinuum_py.py`
 loads the shared target for a notebook through catenae's bridge. `bench/` is the harness, built with

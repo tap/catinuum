@@ -47,8 +47,8 @@ includes `flush_to_zero.h` where its chain has a recursive stage. The C ABI is w
 section `pitch` (`capi/pitch.cpp`), the example's chain at each factor (`pitch_by_2` to
 `pitch_by_16`), the chain by 4 without `sanitize` (`pitch_unsanitized`) and without its low-pass
 (`pitch_unfiltered`), each read by `period`, `aperiodicity`, `results` and `level`, and the detector
-alone (`detector`), made from a spec's numbers by `make`, with `lags` and `difference` beside its
-result; the shared target `catinuum_c`, whose 79 exports `capi/exports.txt` pins; its battery
+alone (`detector`), made from a spec's numbers by `make`, with `lags` beside its
+result; the shared target `catinuum_c`, whose 78 exports `capi/exports.txt` pins; its battery
 (`tests/capi/test_capi.cpp`, each entry against its chain bit for bit, and the C11 `consumer.c`),
 which cites catenae's CAT-CAPI-001 to 007; and `notebooks/catinuum_py.py`, which loads it through
 catenae's bridge. A row added to the manifest is added to `capi/exports.txt` and run by the battery

@@ -1,10 +1,9 @@
 /// @file test_capi.cpp
 /// @brief catinuum's C ABI battery: its capacities, its counts and exports, its build, that each
 /// entry is its chain bit for bit and reads what its analyzers hold, the chain by 4 without a part,
-/// the detector made from numbers with the lags it searches and the difference function it holds,
-/// storage and buffers that are refused, and every entry run from the configuration it ships. The
-/// machinery is catenae's, and its requirements are catenae's C ABI's, here over catinuum's
-/// manifest.
+/// the detector alone as it ships and made from numbers, with the lags it searches, storage and
+/// buffers that are refused, and every entry run from the configuration it ships. The machinery is
+/// catenae's, and its requirements are catenae's C ABI's, here over catinuum's manifest.
 //
 // Copyright 2026 Timothy Place
 
@@ -275,12 +274,12 @@ namespace {
     struct heard {
         std::vector<float> out;            ///< everything it wrote
         std::uint32_t      results = 0;    ///< at the signal's end
-        std::uint32_t      pitched = 0;    ///< results that had a pitch
+        std::uint32_t      pitched = 0;    ///< calls that brought a result with a pitch
         float              period  = 0.0f; ///< the latest result's
     };
 
-    /// The calls a signal is given in: a hop of the detector's and less, a ragged group by 3, a
-    /// frame alone.
+    /// The calls a signal is given in: by 4 a hop of the detector's and less, and one of more than
+    /// a hop by 2, by 3 and for the detector alone; a ragged group by 3, a frame alone.
     constexpr std::array<std::size_t, 5> k_calls{48, 64, 7, 480, 1};
 
     /// The entry and `chain`, run beside it in C++, over `x`: the outputs bit for bit, and after
@@ -329,9 +328,39 @@ namespace {
         }
     }
 
+    /// The entry and `chain` over what a chain without `sanitize`, or a detector of another highest
+    /// pitch, would read otherwise: two sines whose periods, in frames of the detector's input, stand
+    /// either side of its shortest lag, 5. The one of 4 is read as two of its periods, and by a
+    /// search from a shorter lag as itself; the one of 5.2 is read as itself, and by a search from a
+    /// longer lag as a multiple. Where `Struck`, a frame of each that is not a number stands a third
+    /// of the way in, and what follows is read all the same.
+    template <bool Metered, bool Struck, typename Chain>
+    void runs_as_above_the_range(const char* name, const chain_entry& entry, read_float level, const Chain& chain,
+                                 std::size_t factor) {
+        struct sine {
+            double period; ///< played
+            double read;
+        };
+        for (const sine& played : {sine{4.0, 8.0}, sine{5.2, 5.2}}) {
+            SCOPED_TRACE(played.period);
+            std::vector<float> x(1800 * factor);
+            for (std::size_t n = 0; n < x.size(); ++n) {
+                const double turns = static_cast<double>(n) / (played.period * static_cast<double>(factor));
+                x[n]               = static_cast<float>(0.25 * std::sin(k_two_pi * turns));
+            }
+            if constexpr (Struck) {
+                x[x.size() / 3] = std::numeric_limits<float>::quiet_NaN();
+            }
+            heard found;
+            ASSERT_NO_FATAL_FAILURE(runs_as<Metered>(name, entry, level, chain, x, found));
+            EXPECT_NEAR(static_cast<double>(found.period), played.read, 0.01) << name;
+        }
+    }
+
     // Each factor's entry is the example's chain at that factor: what it writes, and after every
-    // call what its detector and its meter hold, over a tone and then noise at the rate the factor
-    // serves. The tone is read as 220 Hz and the noise has no pitch.
+    // call what its detector and its meter hold, over a tone and then noise at 12 kHz times the
+    // factor, so that the detector hears 12 kHz, and over a pitch above its range with a frame that
+    // is not a number in it. The tone is read as 220 Hz and the noise has no pitch.
     //
     // @relation(CAT-CAPI-006, scope=function)
     TEST(capi, EachFactorsEntryIsTheExamplesChainAndReadsItsAnalyzers) {
@@ -349,6 +378,7 @@ namespace {
             ASSERT_NO_FATAL_FAILURE(runs_as<true>(name, entry, level, chain, x, both));
             EXPECT_GT(both.results, sung.results) << name;
             EXPECT_EQ(both.period, 0.0f) << name << ": noise has no pitch";
+            ASSERT_NO_FATAL_FAILURE((runs_as_above_the_range<true, true>(name, entry, level, chain, factor)));
         };
         each("pitch_by_2", CATINUUM_C_TEST_ENTRY(pitch_by_2), catinuum_c_pitch_by_2_level, example::pitch_by<2>, 2);
         each("pitch_by_3", CATINUUM_C_TEST_ENTRY(pitch_by_3), catinuum_c_pitch_by_3_level, example::pitch_by<3>, 3);
@@ -361,7 +391,9 @@ namespace {
     // The two entries that leave a part of the chain by 4 out are that chain, written here again,
     // bit for bit. What each part is for is heard through them: a sample that is not a number takes
     // every later result of the chain without `sanitize` and none of the whole chain's, and the chain
-    // without its low-pass writes the decimator's output, which is not the low-pass's.
+    // without its low-pass writes the decimator's output, which is not the low-pass's. Each holds the
+    // example's detector, by a pitch above its range, and the chain without its low-pass still has
+    // its `sanitize`.
     //
     // @relation(CAT-CAPI-006, scope=function)
     TEST(capi, TheChainsWithoutAPartAreTheirChains) {
@@ -397,6 +429,12 @@ namespace {
         EXPECT_NEAR(48000.0 / (4.0 * static_cast<double>(mended.period)), 220.0, 0.1);
         EXPECT_EQ(broken.period, 0.0f) << "no pitch after the sample, to the end";
         EXPECT_LT(broken.pitched, mended.pitched);
+        ASSERT_NO_FATAL_FAILURE(
+            (runs_as_above_the_range<true, false>("pitch_unsanitized", CATINUUM_C_TEST_ENTRY(pitch_unsanitized),
+                                                  catinuum_c_pitch_unsanitized_level, unsanitized, 4)));
+        ASSERT_NO_FATAL_FAILURE(
+            (runs_as_above_the_range<true, true>("pitch_unfiltered", CATINUUM_C_TEST_ENTRY(pitch_unfiltered),
+                                                 catinuum_c_pitch_unfiltered_level, unfiltered, 4)));
     }
 
     /// A status as the C ABI gives a designer's.
@@ -404,7 +442,29 @@ namespace {
         return static_cast<catenae_c_status>(said);
     }
 
-    // The detector alone: as it ships it is the example's; made from a spec's numbers it is the
+    // The detector alone, as it ships, is the example's in a tap: it passes its input, and after
+    // every call reads what the example's detector holds, over a tone and then noise at its own rate,
+    // and over a pitch above its range.
+    //
+    // @relation(CAT-CAPI-006, scope=function)
+    TEST(capi, TheDetectorAloneIsTheExamples) {
+        const auto         entry = CATINUUM_C_TEST_ENTRY(detector);
+        const auto         chain = catenae::chain(catenae::tap{example::detector});
+        std::vector<float> x     = tone(12000.0, 3000);
+        const auto         hiss  = noise(1500, 5u);
+        heard              sung;
+        ASSERT_NO_FATAL_FAILURE(runs_as<false>("detector", entry, nullptr, chain, x, sung));
+        EXPECT_EQ(sung.out, x) << "a tap passes its input";
+        EXPECT_EQ(sung.results, 25u);
+        EXPECT_NEAR(12000.0 / static_cast<double>(sung.period), 220.0, 0.1);
+        x.insert(x.end(), hiss.begin(), hiss.end());
+        heard both;
+        ASSERT_NO_FATAL_FAILURE(runs_as<false>("detector", entry, nullptr, chain, x, both));
+        EXPECT_EQ(both.period, 0.0f) << "noise has no pitch";
+        ASSERT_NO_FATAL_FAILURE((runs_as_above_the_range<false, true>("detector", entry, nullptr, chain, 1)));
+    }
+
+    // The detector alone: as it ships its lags are the example's; made from a spec's numbers it is the
     // detector the designer makes of that spec, bit for bit, and its lags are that design's; numbers
     // the designer refuses are the designer's status, and change nothing.
     //
@@ -442,7 +502,7 @@ namespace {
         }
         EXPECT_EQ(make(spec_t{}.with_threshold(1.5f), m.l.configuration_size), CATENAE_C_INVALID_ARGUMENT);
         EXPECT_EQ(make(spec_t{}.with_lowest(1.0f / 400.0f), m.l.configuration_size), CATENAE_C_OUT_OF_RANGE);
-        // A number float does not reach is an infinity to the designer, which refuses it.
+        // A number past float's largest, either way, is refused, as the designer refuses an infinity.
         EXPECT_EQ(catinuum_c_detector_make(m.configuration.get(), m.l.configuration_size, 0.0, 1e300, 0.1),
                   CATENAE_C_OUT_OF_RANGE);
         EXPECT_EQ(catinuum_c_detector_make(m.configuration.get(), m.l.configuration_size, 0.0, 0.0, 1e300),
@@ -450,6 +510,13 @@ namespace {
         EXPECT_EQ(catinuum_c_detector_make(m.configuration.get(), m.l.configuration_size, -1e300, 0.0, 0.1),
                   CATENAE_C_INVALID_ARGUMENT);
         EXPECT_EQ(std::memcmp(before.data(), m.configuration.get(), before.size()), 0);
+        // A pitch nearer 0 than float reaches is one not given, as a 0 is: the type's own bound.
+        EXPECT_EQ(catinuum_c_detector_make(m.configuration.get(), m.l.configuration_size, 1e-46, 0.175, 0.1),
+                  CATENAE_C_OK);
+        EXPECT_EQ(lags(), (std::array<std::uint32_t, 2>{5u, 300u}));
+        EXPECT_EQ(catinuum_c_detector_make(m.configuration.get(), m.l.configuration_size, 0.0, 1e-46, 0.1),
+                  CATENAE_C_OK);
+        EXPECT_EQ(lags(), (std::array<std::uint32_t, 2>{2u, 300u}));
 
         // 48 to 1500 Hz at 12 kHz, at a threshold of 0.15.
         const spec_t spec = spec_t{}
@@ -517,65 +584,6 @@ namespace {
         EXPECT_GT(multiple, 7.0f) << "a multiple of the period, the made design's range holding no 6";
     }
 
-    // The difference function the detector's entry reads is the one its chain's detector holds, bit
-    // for bit: all zeros before the first result, and after each the sums of the window the result
-    // was read from, each within rounding of the definition summed in double, 0 at lag 0.
-    //
-    // @relation(CAT-CAPI-006, CTN-YIN-004, scope=function)
-    TEST(capi, TheDetectorsDifferenceIsTheOneItHolds) {
-        constexpr std::size_t window = example::detector_t::window_frames;
-        constexpr std::size_t hop    = example::detector_t::hop_frames;
-        const auto            entry  = CATINUUM_C_TEST_ENTRY(detector);
-        entry_memory          m(entry);
-        ASSERT_EQ(m.copy(), CATENAE_C_OK);
-        ASSERT_EQ(m.init(), CATENAE_C_OK);
-        const auto read = [&m](std::size_t count, float* out) {
-            return catinuum_c_detector_difference(m.configuration.get(), m.l.configuration_size, m.state.get(),
-                                                  m.l.state_size, out, count);
-        };
-        std::array<float, 310> d{};
-        d.fill(1.0f);
-        ASSERT_EQ(read(d.size(), d.data()), CATENAE_C_OK);
-        EXPECT_EQ(std::count(d.begin(), d.end(), 0.0f), 310) << "at rest";
-
-        const auto chain = catenae::chain(catenae::tap{example::detector});
-        using chain_t    = decltype(chain);
-        auto mem         = std::make_unique<catenae::memory_of<chain_t>>();
-        chain.reset(mem->state);
-        const auto&        held = chain_t::stage_state<example::detector_t>(mem->state);
-        std::vector<float> x    = tone(12000.0, 4 * window);
-        const auto         hiss = noise(x.size(), 9u);
-        for (std::size_t n = 0; n < x.size(); ++n) {
-            x[n] += 0.005f * hiss[n];
-        }
-        ASSERT_EQ(held.curve.size(), d.size());
-        std::vector<float> via_c;
-        std::size_t        far = 0;
-        for (std::size_t at = 0; at + hop <= x.size(); at += hop) {
-            ASSERT_NO_FATAL_FAILURE(m.process(x.data() + at, hop, via_c));
-            std::array<float, hop> direct{};
-            ASSERT_EQ(chain.process(*mem, catenae::span<const float>(x.data() + at, hop), direct), hop);
-            ASSERT_EQ(read(d.size(), d.data()), CATENAE_C_OK);
-            ASSERT_EQ(std::memcmp(d.data(), held.curve.data(), sizeof d), 0) << at;
-            EXPECT_EQ(d[0], 0.0f);
-            // The definition, the frames before the signal's start counted as zero.
-            const std::size_t end    = at + hop;
-            const double      margin = 2.0 * static_cast<double>(window) * static_cast<double>(1.1920929e-7f);
-            for (std::size_t k = 1; k < d.size(); ++k) {
-                double plain = 0.0;
-                for (std::size_t n = end > window ? end - window : 0; n < end; ++n) {
-                    const double past = n >= k ? static_cast<double>(x[n - k]) : 0.0;
-                    plain += (static_cast<double>(x[n]) - past) * (static_cast<double>(x[n]) - past);
-                }
-                far += std::fabs(static_cast<double>(d[k]) - plain) <= margin * plain ? 0u : 1u;
-            }
-        }
-        EXPECT_EQ(far, 0u) << "sums further from the definition than rounding puts them";
-        // The tone's period at 12 kHz is 54.5 frames: the function is least, past its first lags,
-        // at the whole lag two periods are.
-        EXPECT_EQ(std::min_element(d.begin() + 20, d.end()) - d.begin(), 109);
-    }
-
     // Storage that is not the entry's is a status and never the handler: a configuration's exact
     // size, a state's at least, each aligned and neither null.
     //
@@ -618,6 +626,10 @@ namespace {
     //
     // @relation(CAT-CAPI-001, CAT-CAPI-005, scope=function)
     TEST(capi, ACallersBuffersThatCannotBeRunAreAStatus) {
+        EXPECT_EQ(CATENAE_C_OK, 0);
+        EXPECT_EQ(CATENAE_C_WRONG_SIZE, 4);
+        EXPECT_EQ(CATENAE_C_OUTPUT_TOO_SMALL, 7);
+        EXPECT_EQ(CATENAE_C_NULL, 8);
         const flushing_as_built flushing;
         entry_memory            m(CATINUUM_C_TEST_ENTRY(pitch_by_3));
         const auto&             l = m.l;
@@ -675,13 +687,9 @@ namespace {
                   CATENAE_C_OK);
         EXPECT_EQ(value, 0.0f) << "silence has no pitch";
         entry_memory                 alone(CATINUUM_C_TEST_ENTRY(detector));
-        std::array<float, 310>       d{};
         std::array<std::uint32_t, 2> lags{};
         ASSERT_EQ(alone.copy(), CATENAE_C_OK);
         ASSERT_EQ(alone.init(), CATENAE_C_OK);
-        EXPECT_EQ(catinuum_c_detector_difference(alone.configuration.get(), alone.l.configuration_size,
-                                                 alone.state.get(), alone.l.state_size, d.data(), 309),
-                  CATENAE_C_WRONG_SIZE);
         EXPECT_EQ(catinuum_c_detector_lags(alone.configuration.get(), alone.l.configuration_size, alone.state.get(),
                                            alone.l.state_size, lags.data(), 1),
                   CATENAE_C_WRONG_SIZE);

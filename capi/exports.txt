@@ -6,7 +6,6 @@
 catinuum_c_build
 catinuum_c_detector_aperiodicity
 catinuum_c_detector_configuration_copy
-catinuum_c_detector_difference
 catinuum_c_detector_init
 catinuum_c_detector_lags
 catinuum_c_detector_layout
