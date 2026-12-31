@@ -49,18 +49,22 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Generic" AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU"
     target_compile_options(catenae PRIVATE ${_catinuum_stack_info})
 endif()
 
+# A probe that makes a design where it runs reads an expected's value, whose check calls the
+# handler: each links catenae's, as catedyn's designers' probes do, so the bench links at any
+# optimisation, the unoptimised tree CI configures for its compile database among them. Where the
+# compiler proves the check away, in the two builds the Bench job measures, the handler is not kept.
 function(catinuum_add_probe set source)
     set(_size catinuum_probe_${set})
     add_executable(${_size} ${source})
     target_compile_definitions(${_size} PRIVATE CATENAE_PROBE_STACK=0)
-    target_link_libraries(${_size} PRIVATE catinuum_bench_support)
+    target_link_libraries(${_size} PRIVATE catinuum_bench_support catenae::trap_handler)
     target_link_options(${_size} PRIVATE "LINKER:-Map=$<TARGET_FILE:${_size}>.map")
 
     set(_stack catinuum_stack_${set})
     add_executable(${_stack} ${source})
     target_compile_definitions(${_stack} PRIVATE CATENAE_PROBE_STACK=1)
     target_compile_options(${_stack} PRIVATE ${_catinuum_stack_info})
-    target_link_libraries(${_stack} PRIVATE catinuum_bench_support)
+    target_link_libraries(${_stack} PRIVATE catinuum_bench_support catenae::trap_handler)
 endfunction()
 
 # The chain by 4 with its detector's design made at run time.
@@ -70,9 +74,11 @@ catinuum_add_probe(yin probe/yin_probe.cpp)
 # catenae's scripts/link_gate.py over the probe: the chain by 4 in float, its low-pass a table and
 # its detector's design made where the image runs, links no routine of software double and no double
 # function of the maths library (CTN-YIN-018, over the chain; tests/CMakeLists.txt holds it over the
-# detector alone, with the gate's proof, the same image in double refused). On the Arm legs alone,
-# as catenae's and catedyn's: where the FPU has double precision (the M55) a double product is an
-# instruction and no routine, which the gate cannot see. CTest runs them in the Bench job,
+# detector alone). On the Arm legs alone, as catenae's and catedyn's: where the FPU has double
+# precision (the M55) a double product is an instruction and no routine, which the gate cannot see.
+# Where double is software the gate's proof is here too, as catedyn's bench has it: the probe built
+# again with its low-pass made where it runs, by catenae's designer, is refused, which is why the
+# rows and the probe take bench/pitch_tables.h's table. CTest runs them in the Bench job,
 # -L link_gate.
 if(CMAKE_SYSTEM_NAME STREQUAL "Generic" AND CMAKE_SYSTEM_PROCESSOR STREQUAL "arm")
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
@@ -87,4 +93,20 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Generic" AND CMAKE_SYSTEM_PROCESSOR STREQUAL "arm
                      --nm ${CMAKE_NM} $<TARGET_FILE:catenae> $<TARGET_OBJECTS:catinuum_probe_yin>)
     set_tests_properties(link_gate.YinImageHasNoSoftwareDouble link_gate.LibrariesAndProbesReferenceNoAllocator
                          PROPERTIES LABELS link_gate)
+    include(CheckCXXSourceCompiles)
+    check_cxx_source_compiles("
+#if !(defined(__ARM_FP) && (__ARM_FP & 8))
+#error double is software here
+#endif
+int main() { return 0; }" CATINUUM_HARDWARE_DOUBLE)
+    if(NOT CATINUUM_HARDWARE_DOUBLE)
+        add_executable(catinuum_gate_low_pass_at_run_time probe/yin_probe.cpp)
+        target_compile_definitions(catinuum_gate_low_pass_at_run_time
+                                   PRIVATE CATENAE_PROBE_STACK=0 CATINUUM_PROBE_LOW_PASS_AT_RUN_TIME=1)
+        target_link_libraries(catinuum_gate_low_pass_at_run_time PRIVATE catinuum_bench_support catenae::trap_handler)
+        add_test(NAME link_gate.ALowPassMadeAtRunTimeLinksSoftwareDouble
+                 COMMAND ${Python3_EXECUTABLE} "${_catinuum_catenae_root}/scripts/link_gate.py" --expect-refusal
+                         $<TARGET_FILE:catinuum_gate_low_pass_at_run_time>)
+        set_tests_properties(link_gate.ALowPassMadeAtRunTimeLinksSoftwareDouble PROPERTIES LABELS link_gate)
+    endif()
 endif()

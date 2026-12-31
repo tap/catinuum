@@ -24,7 +24,8 @@ link gate over an image of the detector on the Cortex-M legs.
 **The ratchet's rows and the probe set are the second** (`bench/`, the design's section 11.2):
 `bench/icount/yin_main.cpp`, the rows `yin_f32`, `yin_tone_f32`, `pitch_f32` and
 `callmax_pitch_f32`; the probe set `yin` (`bench/probe/yin_probe.cpp`), the chain by 4 with its
-detector's design made at run time, and `link_gate.YinImageHasNoSoftwareDouble` over it; the
+detector's design made at run time, and `link_gate.YinImageHasNoSoftwareDouble` over it, with the
+gate's proof, the same probe with its low-pass made at run time, refused; the
 chain's low-pass a table both run (`bench/pitch_tables.h`, checked by
 `tests/test_pitch_tables.cpp`); and `.github/workflows/bench.yml`, catedyn's with catinuum's
 names. `bench/README.md` says what each row runs. **A baseline or a ceiling is never typed in or

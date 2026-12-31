@@ -7,9 +7,9 @@
 //
 // The chain is sanitize<float, 1> | iir_down_by<float, 1, 4, economy> | butterworth<float, 1, 2> |
 // tap{yin<float, 1, 300, 120, 360>}: a host at 48 kHz, the detector at 12 kHz. Built twice
-// (bench/CMakeLists.txt; catenae's scripts/ceilings.py measures both): the size probe, whose .bss
-// holds the chain, its state and its workspace, and the stack probe, the painted high-water of
-// each call. The calls are workshop.toml's:
+// (bench/CMakeLists.txt; catenae's scripts/ceilings.py measures both): the size probe, whose .data
+// holds the chain, since a design is set into it, and whose .bss holds its state and its workspace,
+// and the stack probe, the painted high-water of each call. The calls are workshop.toml's:
 //
 //   reset     the chain's reset, once before the first callback
 //   design    the detector's design from a spec whose highest pitch comes through a volatile, so
@@ -23,6 +23,11 @@
 // (catenae's scripts/link_gate.py, link_gate.YinImageHasNoSoftwareDouble) finds no routine of
 // software double and no double function of the maths library in the chain, CTN-YIN-018 over the
 // chain where tests/link/yin_made_at_run_time.cpp holds it over the detector alone.
+//
+// Built a third time with CATINUUM_PROBE_LOW_PASS_AT_RUN_TIME, design also makes the low-pass where
+// the image runs, by catenae's designer, which works in double: the image the gate must refuse
+// where double is software (link_gate.ALowPassMadeAtRunTimeLinksSoftwareDouble), its proof on this
+// tree and the reason the table exists. No ceiling reads that image.
 
 #include <array>
 #include <cstddef>
@@ -51,8 +56,8 @@ namespace catinuum_probe {
     using detector = catinuum::yin<float, 1, 300, 120, 360>;
 
     /// A callback's buffers, fixed extents: 48 frames at the full rate, and the 12 they become.
-    using block_in  = std::array<float, 48>;
-    using block_out = std::array<float, 12>;
+    using buffer_in  = std::array<float, 48>;
+    using buffer_out = std::array<float, 12>;
 
     /// The chain, with the detector of `yin_spec<float>{}` until `probe_design()` sets another.
     constexpr auto pitch_at_rest = catenae::sanitize<float, 1>{} | catenae::iir_down_by<float, 1, 4, catenae::economy>{}
@@ -62,7 +67,7 @@ namespace catinuum_probe {
 
     CATENAE_PROBE_NOINLINE void probe_reset() noexcept;
     CATENAE_PROBE_NOINLINE bool probe_design() noexcept;
-    CATENAE_PROBE_NOINLINE void probe_process(const block_in& in, block_out& out) noexcept;
+    CATENAE_PROBE_NOINLINE void probe_process(const buffer_in& in, buffer_out& out) noexcept;
 
     namespace {
 
@@ -72,6 +77,21 @@ namespace catinuum_probe {
 
         // 0.175 cycles per sample, 2.1 kHz at 12 kHz: read where the image runs.
         volatile float g_highest = 7.0f / 40.0f;
+
+#if defined(CATINUUM_PROBE_LOW_PASS_AT_RUN_TIME)
+        // The low-pass's cutoff, 0.2 cycles per sample of the detector's rate, read there too.
+        volatile double g_cutoff = 0.2;
+
+        /// The gate's proof: the low-pass by catenae's designer, into the chain.
+        bool low_pass_made() noexcept {
+            const auto made =
+                catenae::butterworth_design<float, 2>::from_spec(catenae::butterworth_spec{}.with_cutoff(g_cutoff));
+            if (made) {
+                catenae::apply_design<catenae::butterworth<float, 1, 2>>(s_pitch, *made);
+            }
+            return made.has_value();
+        }
+#endif
 
 #if CATENAE_PROBE_STACK
         /// The stack probe's own check: the detector has made eight results, and the last, which
@@ -97,11 +117,15 @@ namespace catinuum_probe {
         if (made) {
             catenae::apply_design<detector>(s_pitch, *made);
         }
+#if defined(CATINUUM_PROBE_LOW_PASS_AT_RUN_TIME)
+        return low_pass_made() && made.has_value();
+#else
         return made.has_value();
+#endif
     }
 
     // One call: 48 frames at the full rate in, 12 at the detector's out.
-    CATENAE_PROBE_NOINLINE void probe_process(const block_in& in, block_out& out) noexcept {
+    CATENAE_PROBE_NOINLINE void probe_process(const buffer_in& in, buffer_out& out) noexcept {
         static_cast<void>(s_pitch.process(s_memory, in, out));
     }
 
@@ -112,7 +136,7 @@ namespace {
 
     /// The next call's frames of a sawtooth of 220 Hz at the detector's 12 kHz, within a quarter of
     /// full scale.
-    void sawtooth(float& phase, catinuum_probe::block_in& in) noexcept {
+    void sawtooth(float& phase, catinuum_probe::buffer_in& in) noexcept {
         for (float& frame : in) {
             frame = 0.5f * (phase - 0.5f);
             phase += 11.0f / 2400.0f;
@@ -124,9 +148,9 @@ namespace {
 
 
 int main() {
-    catinuum_probe::block_in  in{};
-    catinuum_probe::block_out out{};
-    float                     phase = 0.0f;
+    catinuum_probe::buffer_in  in{};
+    catinuum_probe::buffer_out out{};
+    float                      phase = 0.0f;
 #if CATENAE_PROBE_STACK
     const std::size_t reset    = catenae_probe::high_water([] { catinuum_probe::probe_reset(); });
     bool              designed = false;

@@ -50,7 +50,7 @@ not the maintainer's choices, and each stands until he says otherwise:
   and the probe set `yin`, with its ceilings and the design's gate over that set's image
   (`link_gate.YinImageHasNoSoftwareDouble`), follow in a pull request of their own (section 7): they
   need the bench's build, its job and its records, which catedyn too brought after its seed. What
-  the detector links is held in this one all the same (CTN-YIN-018): on the Cortex-M legs catenae's
+  the detector links is held in the first all the same (CTN-YIN-018): on the Cortex-M legs catenae's
   `scripts/link_gate.py` reads an image of a `float` detector whose design is made at run time
   (`tests/link/yin_made_at_run_time.cpp`), and refuses the same image in `double` where double is
   software.
@@ -83,7 +83,7 @@ not the maintainer's choices, and each stands until he says otherwise:
   its pitches (020, 021); and the chain's delay by 3 within 1.91 frames, where the design has 1.9
   (015).
 
-Six things the second pull request, the ratchet's rows and the probe set, chose the same way. They
+Eight things the second pull request, the ratchet's rows and the probe set, chose the same way. They
 are not the maintainer's choices either:
 
 - **The chain's low-pass is a table.** The design's counted workload made the low-pass with
@@ -103,13 +103,26 @@ are not the maintainer's choices either:
   count was made with it off: a row's checksum is its key's own, and on a key whose unit fuses a
   multiply and an add a row is fewer instructions than the same workload with contraction off,
   which is the build the design's stop compares.
+- **The design's stop on a result's bits between two keys is read of the battery's build.** Its
+  section 15 stops the work where a result's bits differ between two keys. The detector's bits are
+  pinned with contraction off, and there the pins are one value on every leg; built that way the
+  rows print one checksum on every key. As the bench builds them a row's checksum is one value on
+  the host and the soft-float M4 and another where the unit fuses a multiply and an add. That is
+  taken as this choice of build and not as the stop. Building the rows with contraction off, as the
+  battery is built, would make the checksums one and the counts those the design's stop compares.
+- **A row checks what it hears.** `ok=1` asks that the row made its 40 results and that they are
+  what the row is said to hear (`bench/README.md`): the record holds counts and no checksum, so
+  nothing else would stop a row whose detector no longer found its tone.
 - **The probe's calls** are `reset`, `design` and `process`. Its chain is an object a design is set
   into, so it is data and no constant; the stack probe measures the call that ends a hop on a
   pitch. Its comment cites CTN-YIN-018 in words and with no marker: the trace reads `tests/`, and
   neither catenae's probes nor catedyn's carry one.
 - **The ceilings' libraries are catenae alone** (`workshop.toml`), and the allocator's gate reads
   catenae's archive and the probe's object: catinuum has no archive until it compiles a source.
-  The detector's own gates of the first pull request stay in `tests/`, beside the design's.
+  The detector's own gates of the first pull request stay in `tests/`, beside the design's. The
+  bench holds the gate's proof on its own image too, as catedyn's does: the probe with its low-pass
+  made at run time is refused where double is software
+  (`link_gate.ALowPassMadeAtRunTimeLinksSoftwareDouble`).
 
 ## 3. The rules, as catedyn adopts them
 

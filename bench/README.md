@@ -20,28 +20,40 @@ puts ahead of it. Each row is 400 calls from rest, 4,800 frames of the detector'
 The noise is the generator of the design's counted workload (`docs/sketches/yin/yin_main.cpp`). The
 chain's low-pass is a constant, `bench/pitch_tables.h`, which `tests/test_pitch_tables.cpp` checks
 against catenae's designer: that designer works in double, and the probe below must not link it.
-Each result's period and aperiodicity go through an FNV-1a-64 fold, the row's checksum, and a row
-that does not make its 40 results prints `ok=0`.
+Each result's period and aperiodicity go through an FNV-1a-64 fold, the row's checksum. A row
+prints `ok=1` only when it made its 40 results and heard what the table says: in noise no result a
+pitch; on the tone each of the last sixteen results within 0.2 of 54.5 frames; in the noise that
+comes again each of those within 0.05 of 299 frames. The record holds counts and no checksum, so
+this is what stops a row that no longer hears its signal.
 
 The first 240 calls fill the window and its lags; each of the last 160 stands between
 `tools/probe/call_marker.h`'s markers, in every row. `callmax_pitch_f32`'s count is the worst of
 them, the call that ends a hop and holds the search. The other rows are counted whole, as the
 ratchet counts, so under QEMU each holds start-up and the 240 calls that fill. The design's section
 10 counts a frame once the window is full, and its section 15 stops the work at a row more than 5 %
-above that count. To read a frame of a row, run it under QEMU with the counting plugin: its
-`CATENAE_CALL_MAX` line gives the sum over the 160 calls, and that over 160 times a call's frames
-(48 for the chain, 12 for the detector alone) is the frame's count:
+above that count. To read a frame of a row, build it for a QEMU key and run it with the counting
+plugin, catenae's `tools/qemu_insn_plugin/insn_count.c` built as `.github/workflows/bench.yml`
+builds it (here at `/tmp/libinsncount.so`): its `CATENAE_CALL_MAX` line gives the sum over the 160
+calls, and that over 160 times a call's frames (48 for the chain, 12 for the detector alone) is
+the frame's count:
 
 ```sh
-qemu-system-arm -M mps2-an386 -nographic -semihosting -d plugin -plugin libinsncount.so \
-    -kernel build-bench/bench/icount/catinuum_icount_pitch_f32
+cmake -S . -B build-m4f -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=../catenae/cmake/arm-cortex-m4-mps2.cmake \
+      -DCATENAE_M4_FPU=ON -DCATINUUM_BUILD_TESTS=OFF -DCATINUUM_BUILD_BENCH=ON
+cmake --build build-m4f
+qemu-system-arm -M mps2-an386 -nographic -semihosting -d plugin -plugin /tmp/libinsncount.so \
+    -kernel build-m4f/bench/icount/catinuum_icount_pitch_f32
 ```
 
 The rows are built as catenae's are, with no flag for contraction, where the design's count was
 made with it off (`docs/sketches/yin/count.sh`). A compiler then fuses a multiply and an add
 wherever the unit has the instruction, so a row is fewer instructions on such a key than the same
 workload built with `-ffp-contract=off`, the build the design's stop compares, and its checksum is
-that key's own: the detector's bits are pinned with contraction off, by the battery.
+that key's own. The design's section 15 also stops the work where a result's bits differ between
+two keys. That is read here of the build the detector's bits are pinned in, the battery's, with
+contraction off, where the pins are one value on every leg; built that way these rows print one
+checksum on every key too. A row's checksum differing by key as the bench builds it is therefore
+this tree's choice of build and not that stop (`PLAN.md`, section 2).
 
 A baseline is never typed in: it is copied from the `measured-<key>.json` artifacts of the Bench
 run that measured it, and the run is named here. The four rows' baselines are to be copied from the
@@ -61,8 +73,9 @@ The size and stack probes (`bench/probe/`), `catinuum_probe_<set>` and `catinuum
 built MinSizeRel on the five QEMU keys and measured by catenae's `scripts/ceilings.py measure
 --root .` against `bench/ceilings.json`, as catenae's own are: each image's sections, its start-up,
 each call's stack (its static worst path and its painted high-water) and the code it reaches, every
-figure gated one-sided against its ceiling, the figure as recorded plus 3 %. The sets and their
-calls are `workshop.toml`'s `[ceilings.probes]`:
+figure gated one-sided against its ceiling: the figure as recorded plus 3 %, rounded up to 64 bytes
+for a size and to 8 for a stack, a figure of 0 and the start-up's count of functions their own
+ceiling. The sets and their calls are `workshop.toml`'s `[ceilings.probes]`:
 
 | Set | What it runs |
 |---|---|
@@ -79,7 +92,11 @@ On the four Arm keys catenae's `scripts/link_gate.py` reads the probe too (CTest
 no double function of the maths library in the chain's image, and
 `link_gate.LibrariesAndProbesReferenceNoAllocator` no allocator in catenae's archive or the probe's
 object. On the M55, whose unit has double precision, a double's arithmetic is an instruction and no
-routine, which the first cannot see. A ceiling is never typed in: it is copied from the
+routine, which the first cannot see. Where double is software the gate's proof runs beside them,
+`link_gate.ALowPassMadeAtRunTimeLinksSoftwareDouble`: the probe built again with its low-pass made
+where it runs, by catenae's designer, is refused, which is why the rows and the probe take the
+table. The probes link catenae's handler, since `design` reads an `expected`'s value; the two
+builds the Bench job measures prove the check away and keep none of it. A ceiling is never typed in: it is copied from the
 `ceilings-measured-<key>.json` artifacts of the Bench run that measured it, and the run is named
 here. The set's ceilings are to be copied from the first Bench run; until then the record holds
 none, the table below is empty, and the gate stops at each figure. To measure on a key

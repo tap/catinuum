@@ -7,7 +7,7 @@ name: Bench
 # qemu-hexagon are catenae's bench.yml's. The host key counts no callmax_ row, as catenae's does
 # not.
 # On the five QEMU keys the job then builds catinuum's size and stack probes (bench/probe/),
-# MinSizeRel as the test legs build, measures them with catenae's scripts/ceilings.py --root .
+# MinSizeRel as the Cortex-M test legs build, measures them with catenae's scripts/ceilings.py --root .
 # against catinuum's bench/ceilings.json, and on the four Arm keys runs catenae's link-stage gate
 # over them (CTest, -L link_gate).
 # A run with no baseline or no ceiling for a figure fails at that figure and still uploads what it
@@ -186,7 +186,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           { echo "### $KEY: the rows against bench/baselines.json"; echo
-            echo '```'; cat icount.txt 2>/dev/null; echo '```'
+            echo '```'; cat icount.txt 2>/dev/null || true; echo '```'
             if [ -f ceilings.txt ]; then
               echo; echo "### $KEY: the probes against bench/ceilings.json"; echo
               echo '```'; cat ceilings.txt; echo '```'

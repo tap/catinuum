@@ -32,8 +32,12 @@
 // whole, as the ratchet counts, and under QEMU the plugin's CATENAE_CALL_MAX line gives their sum
 // over the 160 too: over 160 times a call's frames it is a frame's count once the window is full,
 // the figure the design's section 10 has. Each result's period and aperiodicity go through an
-// FNV-1a-64 fold, so the checksum is a bit-exact fingerprint of what the detector read, and a row
-// that does not make its 40 results prints ok=0.
+// FNV-1a-64 fold, so the checksum is a bit-exact fingerprint of what the detector read. A row prints
+// ok=1 only when it made its 40 results and heard what it is said to hear: in noise no result a
+// pitch; on the tone each of the last sixteen results, the ones the counted calls make, within 0.2
+// of 54.5 frames; in the noise that comes again each of those within 0.05 of 299 frames. The chain's
+// output goes to a buffer that is static and never cleared, as the design's workload has it, so no
+// counted call pays for the harness's own storage.
 
 #include <array>
 #include <cinttypes>
@@ -95,11 +99,13 @@ namespace {
     using path_t = decltype(k_path);
 
     CATENAE_CONSTINIT catenae::memory_of<path_t> s_memory{};
+    CATENAE_CONSTINIT std::array<float, 12> s_heard{}; ///< the chain's output, 12 frames a call
 #else
     CATENAE_CONSTINIT detector::state s_state{};
 #endif
 
     std::uint32_t s_results = 0; ///< the results folded
+    std::uint32_t s_unlike  = 0; ///< those that are not what the row is said to hear
 
 
     /// What a row hears: the noise's seed and how many frames it has given, or the sawtooth's phase.
@@ -132,8 +138,7 @@ namespace {
     /// One call: the chain's process(), or the detector's own analyze().
     void run(const buffer& in) noexcept {
 #if CATINUUM_YIN_ROW >= 2
-        std::array<float, 12> heard{};
-        static_cast<void>(k_path.process(s_memory, in, heard));
+        static_cast<void>(k_path.process(s_memory, in, s_heard));
 #else
         k_detector.analyze(s_state, catenae::span<const float>(in.data(), in.size()));
 #endif
@@ -146,6 +151,20 @@ namespace {
         return path_t::stage_state<detector>(s_memory.state);
 #else
         return s_state;
+#endif
+    }
+
+
+    /// Whether a result is what its row is said to hear. `settled` says that a counted call made it,
+    /// the window and its lags full: before that a tone's first results are no pitch yet.
+    bool as_said(const catinuum::yin_result<float>& read, bool settled) noexcept {
+#if CATINUUM_YIN_ROW == 1
+        return !settled || (read.period > 54.3f && read.period < 54.7f);
+#elif CATINUUM_YIN_ROW == 3
+        return !settled || (read.period > 298.95f && read.period < 299.05f);
+#else
+        static_cast<void>(settled);
+        return read.period <= 0.0f && read.period >= 0.0f;
 #endif
     }
 
@@ -185,6 +204,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
         if (k_detector.results_ready(state()) != s_results) {
             const catinuum::yin_result<float> read = k_detector.result(state())[0];
             hash                                   = fold(fold(hash, read.period), read.aperiodicity);
+            s_unlike += as_said(read, call >= k_calls - k_counted) ? 0u : 1u;
             ++s_results;
         }
     }
@@ -196,7 +216,7 @@ int main() {
     const std::uint64_t hash = catenae_host_counted();
     const auto          high = static_cast<std::uint32_t>(hash / 4294967296ull);
     const auto          low  = static_cast<std::uint32_t>(hash % 4294967296ull);
-    std::printf("CATENAE_ICOUNT_DONE ok=%d checksum=%08" PRIx32 "%08" PRIx32 "\n", s_results == k_results ? 1 : 0, high,
-                low);
+    const bool          ok   = s_results == k_results && s_unlike == 0;
+    std::printf("CATENAE_ICOUNT_DONE ok=%d checksum=%08" PRIx32 "%08" PRIx32 "\n", ok ? 1 : 0, high, low);
     return 0;
 }
