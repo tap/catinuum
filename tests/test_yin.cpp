@@ -32,6 +32,7 @@
 #include "catenae/tap.h"
 #include "catenae/xorshift.h"
 #include "catenae_test/analyzer_harness.h"
+#include "catenae_test/floating_point.h"
 #include "catenae_test/harness.h"
 #include "catinuum/yin.h"
 #include "support/yin_fingerprints.h"
@@ -404,9 +405,8 @@ namespace {
                && refuses<S, 300>(spec.with_threshold(inf), why)
                && refuses<S, 300>(spec.with_lowest(as<S>(0.2)).with_highest(as<S>(0.1)), why)
                && refuses<S, 300>(spec.with_lowest(pitch_near<S>(8, 2)).with_highest(pitch_near<S>(8, 0)), why)
-               // A lowest above a highest that is given, though it is infinite or the highest is subnormal.
+               // A lowest above a highest that is given, though it is infinite.
                && refuses<S, 300>(spec.with_lowest(inf).with_highest(as<S>(0.1)), why)
-               && refuses<S, 300>(spec.with_lowest(as<S>(0.1)).with_highest(std::numeric_limits<S>::denorm_min()), why)
                // The members are asked before the lags: each of these has lags out of range too.
                && refuses<S, 300>(spec.with_highest(as<S>(0.6)).with_threshold(S{0}), why)
                && refuses<S, 300>(spec.with_lowest(as<S>(0.9)).with_highest(as<S>(0.6)), why)
@@ -434,15 +434,28 @@ namespace {
                && designs<S, 300>(spec.with_lowest(as<S>(0.05)), 2, 20) && refuses<S, 300>(spec.with_highest(inf), why)
                && refuses<S, 300>(spec.with_lowest(inf), why)
                && refuses<S, 300>(spec.with_lowest(as<S>(0.01)).with_highest(inf), why)
-               // A pitch under the smallest normal value, whose reciprocal overflows, and that value itself.
-               && refuses<S, 300>(spec.with_lowest(std::numeric_limits<S>::denorm_min()), why)
-               && refuses<S, 300>(spec.with_highest(std::numeric_limits<S>::denorm_min()), why)
-               && refuses<S, 300>(spec.with_lowest(std::numeric_limits<S>::min() / S{2}), why)
+               // The smallest normal value is a pitch, of a lag no type has.
                && refuses<S, 300>(spec.with_lowest(std::numeric_limits<S>::min()), why);
+    }
+
+    /// A pitch above 0 and under the smallest normal value, whose reciprocal can overflow: out of range,
+    /// and beside a lowest pitch above it an invalid argument. In a constant expression alone: a
+    /// thread that reads a subnormal as zero reads no pitch there, which a test below runs.
+    template <typename S>
+    constexpr bool designer_refuses_subnormals() noexcept {
+        constexpr yin_spec<S> spec{};
+        constexpr S           least = std::numeric_limits<S>::denorm_min();
+        constexpr S           under = std::numeric_limits<S>::min() / S{2};
+        return refuses<S, 300>(spec.with_lowest(least), status::out_of_range)
+               && refuses<S, 300>(spec.with_highest(least), status::out_of_range)
+               && refuses<S, 300>(spec.with_lowest(under), status::out_of_range)
+               && refuses<S, 300>(spec.with_highest(under), status::out_of_range)
+               && refuses<S, 300>(spec.with_lowest(as<S>(0.1)).with_highest(least), status::invalid_argument);
     }
 
     static_assert(designer_refuses_members<float>() && designer_refuses_members<double>(), "invalid_argument");
     static_assert(designer_refuses_lags<float>() && designer_refuses_lags<double>(), "out_of_range");
+    static_assert(designer_refuses_subnormals<float>() && designer_refuses_subnormals<double>(), "a subnormal pitch");
 
     /// The status the detector's own from_spec gives for `spec`, 0 where it makes one.
     template <typename Detector>
@@ -514,6 +527,48 @@ namespace {
         EXPECT_TRUE(four_epsilons_are_the_lag<float>(64) && four_epsilons_are_the_lag<double>(64));
         EXPECT_TRUE(designer_refuses_members<float>() && designer_refuses_members<double>());
         EXPECT_TRUE(designer_refuses_lags<float>() && designer_refuses_lags<double>());
+    }
+
+    /// What the designer makes at run time of a pitch under the smallest normal value, as the thread
+    /// reads it: out of range where it is above 0, and no pitch where the thread reads it as 0. The
+    /// pitch comes through a volatile, so that no compiler answers for the thread. Returns whether
+    /// the thread read it as 0.
+    template <typename S>
+    bool subnormal_pitch_at_run_time(S pitch) {
+        volatile S        held = pitch;
+        const S           read = held;
+        const bool        zero = !(read > S{0});
+        const yin_spec<S> spec{};
+        if (zero) {
+            EXPECT_TRUE((designs<S, 300>(spec.with_lowest(read), 2, 300)));
+            EXPECT_TRUE((designs<S, 300>(spec.with_highest(read), 2, 300)));
+            EXPECT_TRUE((designs<S, 300>(spec.with_lowest(as<S>(0.1)).with_highest(read), 2, 10)));
+        }
+        else {
+            EXPECT_TRUE((refuses<S, 300>(spec.with_lowest(read), status::out_of_range)));
+            EXPECT_TRUE((refuses<S, 300>(spec.with_highest(read), status::out_of_range)));
+            EXPECT_TRUE((refuses<S, 300>(spec.with_lowest(as<S>(0.1)).with_highest(read), status::invalid_argument)));
+        }
+        return zero;
+    }
+
+    // A pitch under the smallest normal value, at run time, with the thread's flush-to-zero bits off
+    // and on: where the thread holds it, it is refused as in a constant expression; where the thread
+    // reads it as zero it is a pitch not given, and the design is the one without it. A target with
+    // no such bits runs its one setting twice.
+    // @relation(CTN-YIN-003, scope=function)
+    TEST(yin_designer, ReadsASubnormalPitchAsItsThreadDoes) {
+        for (const bool flush : {false, true}) {
+            const catenae_test::flush_to_zero_scope scope(flush);
+            unsigned                                zeros = 0;
+            zeros += subnormal_pitch_at_run_time(std::numeric_limits<float>::denorm_min()) ? 1U : 0U;
+            zeros += subnormal_pitch_at_run_time(std::numeric_limits<float>::min() / 2.0F) ? 1U : 0U;
+            zeros += subnormal_pitch_at_run_time(std::numeric_limits<double>::denorm_min()) ? 1U : 0U;
+            zeros += subnormal_pitch_at_run_time(std::numeric_limits<double>::min() / 2.0) ? 1U : 0U;
+            std::printf("[ measured ] yin, the designer at run time, the thread's flush-to-zero bits %s: %u of 4 "
+                        "subnormal pitches read as zero, no pitch given, and the others out of range\n",
+                        flush ? "on" : "off", zeros);
+        }
     }
 
 

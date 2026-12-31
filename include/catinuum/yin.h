@@ -205,9 +205,9 @@ class yin_design {
     /// `Longest` where `lowest` is 0: the range is rounded outward. A quotient within four epsilons
     /// of a whole lag, relative, is that lag, so that 1 / `Longest` is a lowest pitch the type has
     /// though its reciprocal rounds. `lowest` above `highest`, both given, is refused and not
-    /// rounded outward, which would take some for a range of a lag or two. A pitch under the
-    /// format's smallest normal value is out of range before it is divided by. It works in S alone,
-    /// in a constant expression or at run time, outside the audio path.
+    /// rounded outward, which would take some for a range of a lag or two. A pitch above 0 and
+    /// under the format's smallest normal value is out of range before it is divided by. It works
+    /// in S alone, in a constant expression or at run time, outside the audio path.
     static constexpr catenae::expected<yin_design, catenae::status> from_spec(const spec_type& spec) noexcept {
         if (!(spec.lowest >= real{0} && spec.highest >= real{0} && spec.threshold > real{0}
               && spec.threshold < real{1})) {
@@ -216,7 +216,7 @@ class yin_design {
         if (spec.highest > real{0} && spec.lowest > spec.highest) {
             return catenae::unexpected(catenae::status::invalid_argument);
         }
-        const real tiny = std::numeric_limits<real>::min(); // under it a pitch's reciprocal overflows
+        const real tiny = std::numeric_limits<real>::min(); // under it a pitch's reciprocal can overflow
         if ((spec.lowest > real{0} && spec.lowest < tiny) || (spec.highest > real{0} && spec.highest < tiny)) {
             return catenae::unexpected(catenae::status::out_of_range);
         }

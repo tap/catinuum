@@ -127,9 +127,10 @@ not 0. Otherwise ``status::out_of_range`` where the lags are not 2 <= shortest <
 lag is twice the type's; and a ``lowest`` and a ``highest`` both 0.1, whose lags are both 10. An
 infinite ``highest`` is out of range, and so is an infinite ``lowest`` that the rule above does not
 refuse, as any pitch whose lag the type does not hold; so is a ``lowest`` or a ``highest`` above 0
-and under the format's smallest normal value, in a constant expression too. An infinite ``lowest``
-above a ``highest`` that is given is an invalid argument by the rule above, and so is an infinite
-threshold. Any other spec makes a design.
+and under the format's smallest normal value, in a constant expression too; a thread that reads a
+subnormal as zero reads no pitch there, as it reads a 0. An infinite ``lowest`` above a ``highest``
+that is given is an invalid argument by the rule above, and so is an infinite threshold. Any other
+spec makes a design.
 <<<
 RATIONALE: >>>
 The members are asked first, since the lags are made from them. Rounding a ``lowest`` above its

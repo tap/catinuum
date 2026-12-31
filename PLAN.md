@@ -71,7 +71,8 @@ the maintainer's choices, and each stands until he says otherwise:
   the detector promises less; and a `Window` above 2^31 frames, which the state's 32-bit counts do
   not hold. Without the last two a type would compile and break a promise. And a pitch of a spec
   that is under the format's smallest normal value is out of range (CTN-YIN-003), where the design
-  does not speak of one: its reciprocal overflows, which GCC refuses in a constant expression.
+  does not speak of one: its reciprocal can overflow, which GCC refuses in a constant expression. At
+  run time a thread that flushes to zero reads such a pitch as 0, a pitch not given.
 - **What the battery read beside the design's figures.** The carried design is as catenae
   published it. Where the battery met what the design's programs did not, the requirement says
   that the battery read it, and the design is not amended: a wrong pitch 29.2 ms after a change of
