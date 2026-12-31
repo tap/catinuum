@@ -18,8 +18,9 @@ puts ahead of it. Each row is 400 calls from rest, 4,800 frames of the detector'
 | `callmax_pitch_f32` | the same chain over noise that comes again every 1,196 frames, 299 of the detector's, which it reads as a period of 299 frames after many dips: the worst single call of the last 160 (QEMU keys only) |
 
 The noise is the generator of the design's counted workload (`docs/sketches/yin/yin_main.cpp`). The
-chain's low-pass is a constant, `bench/pitch_tables.h`, which `tests/test_pitch_tables.cpp` checks
-against catenae's designer: that designer works in double, and the probe below must not link it.
+chain's low-pass is a constant, `examples/pitch_tables.h`, the example's chains' too, which
+`tests/test_pitch_tables.cpp` checks against catenae's designer: that designer works in double, and
+the probe below must not link it.
 Each result's period and aperiodicity go through an FNV-1a-64 fold, the row's checksum. A row
 prints `ok=1` only when it made its 40 results and heard what the table says: in noise no result a
 pitch and each at an aperiodicity under 1, which silence reads as exactly 1; on the tone each of the last sixteen results within 0.2 of 54.5 frames; in the noise that
@@ -39,7 +40,7 @@ the frame's count:
 
 ```sh
 cmake -S . -B build-m4f -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=../catenae/cmake/arm-cortex-m4-mps2.cmake \
-      -DCATENAE_M4_FPU=ON -DCATINUUM_BUILD_TESTS=OFF -DCATINUUM_BUILD_BENCH=ON
+      -DCATENAE_M4_FPU=ON -DCATINUUM_BUILD_TESTS=OFF -DCATINUUM_BUILD_EXAMPLES=OFF -DCATINUUM_BUILD_BENCH=ON
 cmake --build build-m4f
 qemu-system-arm -M mps2-an386 -nographic -semihosting -d plugin -plugin /tmp/libinsncount.so \
     -kernel build-m4f/bench/icount/catinuum_icount_pitch_f32
@@ -61,7 +62,8 @@ run that measured it, and the run is named here. The four rows' baselines are Be
 count them on the host (valgrind on `PATH`), or on a QEMU key with `--key` and `--plugin`:
 
 ```sh
-cmake -S . -B build-bench -DCMAKE_BUILD_TYPE=Release -DCATINUUM_BUILD_TESTS=OFF -DCATINUUM_BUILD_BENCH=ON
+cmake -S . -B build-bench -DCMAKE_BUILD_TYPE=Release -DCATINUUM_BUILD_TESTS=OFF -DCATINUUM_BUILD_EXAMPLES=OFF \
+      -DCATINUUM_BUILD_BENCH=ON
 cmake --build build-bench
 python3 ../catenae/scripts/icount.py --key host --build-dir build-bench/bench/icount --prefix catinuum_icount_ \
       --baselines bench/baselines.json
@@ -79,7 +81,7 @@ ceiling. The sets and their calls are `workshop.toml`'s `[ceilings.probes]`:
 
 | Set | What it runs |
 |---|---|
-| `yin` | the chain by 4 ahead of the usual detector, in float, its low-pass `pitch_tables.h`'s table (`probe/yin_probe.cpp`) |
+| `yin` | the chain by 4 ahead of the usual detector, in float, its low-pass `examples/pitch_tables.h`'s table (`probe/yin_probe.cpp`) |
 
 Its calls are `reset`, the chain's reset; `design`, the detector's design made from a spec whose
 highest pitch comes through a volatile and set into the chain, so the designer runs in the image;
@@ -104,7 +106,7 @@ measure on a key (`arm-none-eabi-gcc` and `qemu-system-arm` on `PATH`):
 
 ```sh
 cmake -S . -B build-size -DCMAKE_BUILD_TYPE=MinSizeRel -DCMAKE_TOOLCHAIN_FILE=../catenae/cmake/arm-cortex-m4-mps2.cmake \
-      -DCATENAE_M4_FPU=ON -DCATINUUM_BUILD_TESTS=OFF -DCATINUUM_BUILD_BENCH=ON
+      -DCATENAE_M4_FPU=ON -DCATINUUM_BUILD_TESTS=OFF -DCATINUUM_BUILD_EXAMPLES=OFF -DCATINUUM_BUILD_BENCH=ON
 cmake --build build-size
 python3 ../catenae/scripts/ceilings.py measure --root . --key m4f --build-dir build-size
 ctest --test-dir build-size -L link_gate

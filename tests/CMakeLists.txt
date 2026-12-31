@@ -9,8 +9,9 @@
 # (test_yin.cpp); what it reads of steady and moving tones behind the chain, and its range and
 # levels (test_yin_accuracy.cpp); and the limits its design measured, of signals
 # (test_yin_limits.cpp), of notes that change and end (test_yin_limits_notes.cpp) and of rooms
-# (test_yin_limits_rooms.cpp). With them, the low-pass the ratchet's rows and the probe set `yin`
-# take as a table, bench/pitch_tables.h, against catenae's designer (test_pitch_tables.cpp).
+# (test_yin_limits_rooms.cpp). With them, the low-pass the example's chains, the ratchet's rows and
+# the probe set `yin` take as a table, examples/pitch_tables.h, against catenae's designer
+# (test_pitch_tables.cpp).
 catenae_add_test_image(catinuum_tests_yin
     SOURCES
         test_pitch_tables.cpp
@@ -20,7 +21,7 @@ catenae_add_test_image(catinuum_tests_yin
         test_yin_limits_notes.cpp
         test_yin_limits_rooms.cpp)
 target_link_libraries(catinuum_tests_yin PRIVATE catinuum)
-target_include_directories(catinuum_tests_yin PRIVATE "${PROJECT_SOURCE_DIR}/bench")
+target_include_directories(catinuum_tests_yin PRIVATE ../examples)
 
 # What must not compile: every source of compile_fail/, the detector's cases yin_*.cpp, each with
 # its "// Expect: " line and its control in the ordinary build.

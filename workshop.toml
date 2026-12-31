@@ -13,9 +13,9 @@ namespace_prefix = "CATINUUM_"             # check_layout.py: CATINUUM_BEGIN_NAM
 
 [public_surface]
 # check_detail.py: the code held to catenae's public surface, here the whole tree's: no
-# catenae/detail/ header, no catenae::detail name and none of catenae's namespace macros. src and
-# examples join the list with their first files.
-dirs = ["include", "tests", "bench"]
+# catenae/detail/ header, no catenae::detail name and none of catenae's namespace macros. src joins
+# the list with its first file.
+dirs = ["include", "tests", "examples", "bench"]
 
 [requirements]
 # check_requirements.py: catinuum's own requirements are CTN-; its tests cite catenae's too, which

@@ -8,8 +8,10 @@ YIN (de Cheveigné and Kawahara, 2002), which was designed in catenae and is bui
 design, [`docs/design/yin.md`](docs/design/yin.md): `yin<S, Ch, Longest, Hop, Window>`
 (`include/catinuum/yin.h`), with its requirements (`requirements/yin.sdoc`) and its battery
 (`tests/`), over a checkout of catenae at a pinned commit (`catenae.pin`), and its ratchet rows and
-probe set ([`bench/`](bench/README.md)). Its pages and fixed point follow. [`PLAN.md`](PLAN.md)
-says what is decided.
+probe set ([`bench/`](bench/README.md)). Its pages are under way: the example is
+[`examples/pitch.h`](examples/pitch.h), the chain that stands ahead of the detector at a host's
+rate, and [`examples/pitch.cpp`](examples/pitch.cpp), a host that picks it and prints the pitch in
+hertz. Fixed point follows. [`PLAN.md`](PLAN.md) says what is decided.
 After the detector: pitch shifting and time stretching, of
 which TD-PSOLA and a phase vocoder are named and neither is designed.
 

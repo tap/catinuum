@@ -90,10 +90,11 @@ are not the maintainer's choices either:
 
 - **The chain's low-pass is a table.** The design's counted workload made the low-pass with
   catenae's compiled designer, which works in double: in the probe that would link software double
-  where the unit has none. The rows and the probe take one constant, `bench/pitch_tables.h`, by
-  `from_table()`, and `tests/test_pitch_tables.cpp` holds it to the designer, citing catenae's
-  CAT-BIQUAD-DESIGN-005 as catedyn's test of its rows' table cites its own. It stands in `bench/`
-  because catinuum has no example yet.
+  where the unit has none. The rows and the probe take one constant by `from_table()`, and
+  `tests/test_pitch_tables.cpp` holds it to the designer, citing catenae's CAT-BIQUAD-DESIGN-005 as
+  catedyn's test of its rows' table cites its own. It stood in `bench/` while catinuum had no
+  example; the third pull request moved it to `examples/pitch_tables.h`, where catedyn keeps the
+  tables its rows run.
 - **The rows' workloads.** Each is the design's counted workload: 400 calls from rest, the last
   160 counted there. The detector alone is given calls of 12 frames, what the chain's call of 48
   hands it. The tone is the design's table's, a sawtooth of 220 Hz at 12 kHz, given to the
@@ -126,6 +127,48 @@ are not the maintainer's choices either:
   bench holds the gate's proof on its own image too, as catedyn's does: the probe with its low-pass
   made at run time is refused where double is software
   (`link_gate.ALowPassMadeAtRunTimeLinksSoftwareDouble`).
+
+What the third pull request, the pages, chose the same way, part by part. These are that pull
+request's choices and not the maintainer's, and each stands until he says otherwise.
+
+The example (`examples/pitch.h`, `pitch.cpp`):
+
+- **The low-pass's table is the example's.** `bench/pitch_tables.h` is `examples/pitch_tables.h`,
+  its namespace `example`, as catedyn's rows take their tables from its examples; the rows, the
+  probe and `tests/test_pitch_tables.cpp` include it from there. No instruction of a row and no
+  figure of the probe moved: built for the M4F from `ded425b`, the commit before the move, and from
+  the move, each of `catinuum_icount_*`, `catinuum_probe_yin` and `catinuum_stack_yin` is the same
+  under `arm-none-eabi-objdump -d`.
+- **The five chains are one variable template**, `example::pitch_by<Factor>`, with
+  `pitch_by_t<Factor>` its type, where catedyn's examples name each chain: the design writes the
+  chain once, with `Factor`. The meter's tap stands ahead of the detector's, at the detector's hop
+  and window, so the two give a result in the same call, of the same frames.
+- **A rate takes a factor from a table of the design's nine rates** (`example::factor_at()`), and
+  any other rate takes none, 0: the design measured those nine, and says of a rate under 22.05 kHz
+  that it wants a type of its own.
+- **`example::hertz()` takes the host's rate and the factor**, so a host writes neither the
+  detector's rate nor a division by it.
+- **The program's host picks by two function pointers**, a reset and a callback, once, when it
+  learns its rate: the chain at each factor is a type of its own, so something must choose among
+  five at run time, and a host chooses once. Its callback reads the two analyzers' states by
+  `chain_t::template stage_state<T>()`: catenae has a function of the namespace for a stage of a
+  chain whose type depends on a template parameter, and none for its state.
+- **A callback is 48 frames**, whole groups of all five factors, so every buffer is a fixed extent
+  and the chain is called with arrays. A callback of 64 frames is no whole number of groups by 3:
+  such a host passes spans, and the chain returns the frames it wrote.
+- **What it plays** is a tone of 220 Hz in eight partials, each 1/h, then white noise, then
+  silence, a fifth of a second each, at 24, 32, 48, 96 and 192 kHz, one rate a factor, and then
+  asks for 16 kHz, which has no chain. The tone is partials and no sawtooth drawn frame by frame:
+  such a sawtooth aliases at the lower rates, and the reading is then the aliases' as much as the
+  detector's. Each partial is a point turned by its angle in float, so no frame calls the maths
+  library.
+- **What it checks**: over each sound's second half, the tone within 0.1 Hz of 220, noise and
+  silence with no pitch, and silence at an aperiodicity of exactly 1; and that 16 kHz has no chain.
+- **`examples/flush_to_zero.h` is catenae's, carried**, as catedyn carried it: the chain's filters
+  are recursive, and at the audit level they stop a thread that does not flush subnormals where the
+  build says it does.
+- **Every leg builds and runs the example** by the default of `CATINUUM_BUILD_EXAMPLES`, as
+  catedyn's legs do theirs; `bench.yml` turns it off, as catedyn's does.
 
 ## 3. The rules, as catedyn adopts them
 
@@ -167,11 +210,15 @@ until a source is compiled. `requirements/` holds the StrictDoc documents (`yin.
 `test_yin_limits.cpp`, `test_yin_limits_notes.cpp` and `test_yin_limits_rooms.cpp`),
 the compile-fail cases (`tests/compile_fail/yin_*.cpp`), the link cases (`tests/link/`, over the
 fixture of `tests/fixtures/`) and, on the Cortex-M legs, the link gate over a `float` detector's
-image. `bench/` is the harness, built with `-DCATINUUM_BUILD_BENCH=ON`: the ratchet's four rows
-(`icount/yin_main.cpp`), the probe set `yin` (`probe/yin_probe.cpp`), the low-pass both run as a
-table (`pitch_tables.h`, which `tests/test_pitch_tables.cpp` checks), their records
-(`baselines.json`, `ceilings.json`) and `README.md`, which says what each row runs and names the
-Bench run a record was copied from. `docs/design/yin.md` is the detector's design, with its sketch
+image. `examples/` is what the pages include: `pitch.h`, the chain ahead of the detector at its five
+factors, with a level meter beside the detector, the factor a rate takes and a period as hertz;
+`pitch.cpp`, a host that picks the chain for its rate and prints what it reads, which CTest runs on
+every leg (`example.pitch`); `pitch_tables.h`, the chain's low-pass as a table, which
+`tests/test_pitch_tables.cpp` checks; and `flush_to_zero.h`, what a host does once on its audio
+thread. `bench/` is the harness, built with `-DCATINUUM_BUILD_BENCH=ON`: the ratchet's four rows
+(`icount/yin_main.cpp`), the probe set `yin` (`probe/yin_probe.cpp`), both over that table, their
+records (`baselines.json`, `ceilings.json`) and `README.md`, which says what each row runs and names
+the Bench run a record was copied from. `docs/design/yin.md` is the detector's design, with its sketch
 (`docs/sketches/yin/`, throwaway evidence: nothing is copied from it unread) and the record of its
 two readings (`docs/audits/2026-12-26-yin-design.md`), each carried from catenae; `NOTICE.md` names
 the commits.
@@ -185,7 +232,9 @@ cmake --build build                            # -DCATINUUM_CATENAE_ROOT=DIR for
 ctest --test-dir build --output-on-failure     # -L compile_fail, -L link; -L link_gate on Arm
 ```
 
-The bench is `-DCATINUUM_BUILD_BENCH=ON`, at `boundary` alone; `bench/README.md` has the commands
+The examples' programs are built with the battery and run by CTest (`ctest -R '^example\.'`);
+`-DCATINUUM_BUILD_EXAMPLES=OFF` leaves them out. The bench is `-DCATINUUM_BUILD_BENCH=ON`, at
+`boundary` alone; `bench/README.md` has the commands
 that count its rows and measure its probes with catenae's `scripts/icount.py` and
 `scripts/ceilings.py`.
 
@@ -200,7 +249,8 @@ catenae's `CLAUDE.md` says.
 
 Linux GCC 13 and Clang 18, Windows MSVC, macOS AppleClang, ASan with UBSan, the Cortex-M4 with soft
 float, the M4F, the M33 and the M55 under `qemu-system-arm`, and Hexagon under `qemu-hexagon`, each
-at C++17 and both check levels, against catenae at the pin (`.github/workflows/ci.yml`). A job runs
+at C++17 and both check levels, against catenae at the pin (`.github/workflows/ci.yml`), the
+examples' programs built and run with the battery on each. A job runs
 the source checks, the trace, StrictDoc's export of the requirements, clang-format and clang-tidy.
 The nightly builds Linux GCC 13 and Clang 18 at both levels against catenae's `main`.
 
@@ -217,8 +267,8 @@ first pull request's choice (section 2):
 | | What | State |
 |---|---|---|
 | 1 | **The detector in `float` and `double`**: the header and its kernel, the requirements, the battery, on the build this file describes, with the link gate over the detector's own image (CTN-YIN-018). Without the ratchet and the probe set. | Done: pull request 1. |
-| 2 | **The ratchet's rows and the probe set**: the detector's counted workloads, and the probe set `yin`, the chain by 4 with a design made at run time, with its ceilings and `link_gate.YinImageHasNoSoftwareDouble` over it (the design's section 11.2). | This pull request. Its baselines and ceilings are its own Bench run's, 52885209560. |
-| 3 | **The pages**: the example, the C ABI's section, the notebook, the guide's page and the glossary's rows (*lag*, *period*, *aperiodicity*), with the site. | |
+| 2 | **The ratchet's rows and the probe set**: the detector's counted workloads, and the probe set `yin`, the chain by 4 with a design made at run time, with its ceilings and `link_gate.YinImageHasNoSoftwareDouble` over it (the design's section 11.2). | Done: pull request 2. Its baselines and ceilings are its own Bench run's, 52885209560. |
+| 3 | **The pages**: the example, the C ABI's section, the notebook, the guide's page and the glossary's rows (*lag*, *period*, *aperiodicity*), with the site. | Under way. The example is written: `examples/pitch.h` and `pitch.cpp`, with the low-pass's table moved beside them, built and run on every leg. |
 | 4 | **Fixed point**, after a model and the maintainer's reading of it. | |
 
 After the detector: **pitch shifting and time stretching**. TD-PSOLA and a phase vocoder are named

@@ -5,12 +5,13 @@ name: CI
 # and Hexagon under qemu-hexagon, each at both check levels, against catenae at the commit
 # catenae.pin names (scripts/fetch_catenae.sh puts it at ../catenae, where the build finds it). The
 # cross legs take their toolchain files and their install scripts from that checkout, as catenae's
-# own legs do.
+# own legs do. Each leg builds the examples' programs with the battery, as catedyn's does, by the
+# default of CATINUUM_BUILD_EXAMPLES, and its CTest runs them (example.<name>).
 #
 # The checks job runs catenae's source checks over this tree (workshop.toml), the requirements'
 # trace, StrictDoc's own reading of them, clang-format over every file and clang-tidy over every
-# unit, the bench's among them, and holds the ceilings' table of bench/README.md to its record. The
-# bench's counts and sizes are bench.yml's.
+# unit, the examples' and the bench's among them, and holds the ceilings' table of bench/README.md to
+# its record. The bench's counts and sizes are bench.yml's.
 #
 # The nightly builds Linux GCC 13 and Clang 18 at both levels against catenae's main, off the
 # pin (-DCATINUUM_CHECK_PIN=OFF), so that a change to catenae that breaks catinuum is seen before

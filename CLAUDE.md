@@ -26,13 +26,24 @@ link gate over an image of the detector on the Cortex-M legs.
 `callmax_pitch_f32`; the probe set `yin` (`bench/probe/yin_probe.cpp`), the chain by 4 with its
 detector's design made at run time, and `link_gate.YinImageHasNoSoftwareDouble` over it, with the
 gate's proof, the same probe with its low-pass made at run time, refused; the
-chain's low-pass a table both run (`bench/pitch_tables.h`, checked by
+chain's low-pass a table both run (`examples/pitch_tables.h` since the third, checked by
 `tests/test_pitch_tables.cpp`); and `.github/workflows/bench.yml`, catedyn's with catinuum's
 names. `bench/README.md` says what each row runs. **A baseline or a ceiling is never typed in or
 taken from a local run**: `bench/baselines.json` and `bench/ceilings.json` are copied from the
 artifacts of the Bench run that measured them, and `bench/README.md` names the run. What that pull
-request chose is under `PLAN.md` section 2's table too. The pages and fixed point are later pull
-requests (`PLAN.md` section 7).
+request chose is under `PLAN.md` section 2's table too.
+
+**The pages are the third, under way** (the design's section 11.2), built in parts; fixed point is a
+later pull request (`PLAN.md` section 7). The example is written: `examples/pitch.h`, the chain
+ahead of the detector as one variable template over its five factors, `example::pitch_by<Factor>`
+(`sanitize | iir_down_by | butterworth | tap{rms_meter} | tap{detector}`), the factor a host's rate
+takes (`factor_at()`) and a period as hertz (`hertz()`); and `examples/pitch.cpp`, a host that picks
+the chain for its rate by two function pointers and, in callbacks of 48 frames, reads the detector
+and the meter where a result is ready, over a tone, noise and silence at five rates. CTest runs it
+on every leg (`example.pitch`), judged by its `CATENAE_EXAMPLE_DONE ok=1` line. An example is
+written in the shortest forms the library has, names no decision and no section of a plan, and
+includes `flush_to_zero.h` where its chain has a recursive stage. What each part of that pull
+request chose is under `PLAN.md` section 2's table, in its own list.
 
 ## How to work here
 
@@ -111,9 +122,15 @@ at run time (`tests/link/yin_made_at_run_time.cpp`), and `ctest -L link_gate` ru
 `scripts/link_gate.py` over it: no software double, no maths library, and, where double is
 software (the M4, the M4F, the M33), the same image in `double` refused.
 
-The bench is `-DCATINUUM_BUILD_BENCH=ON` (with `-DCATINUUM_BUILD_TESTS=OFF` where only it is
-wanted), at `boundary` alone, Release for the rows and MinSizeRel for the probes; the compile
-database the checks read is configured with it on, so clang-tidy and the naming check read `bench/`:
+The examples' programs (`examples/CMakeLists.txt`, `catinuum_add_example(name)`) are built with the
+battery by default, `CATINUUM_BUILD_EXAMPLES`, and CTest runs each as `example.<name>`
+(`ctest -R '^example\.'`), on the cross legs under the emulator; one that runs past 120 s on the
+soft-float M4 names its own `TIMEOUT`.
+
+The bench is `-DCATINUUM_BUILD_BENCH=ON` (with `-DCATINUUM_BUILD_TESTS=OFF` and
+`-DCATINUUM_BUILD_EXAMPLES=OFF` where only it is wanted), at `boundary` alone, Release for the rows
+and MinSizeRel for the probes; the compile database the checks read is configured with it on, so
+clang-tidy and the naming check read `examples/` and `bench/`:
 
 ```sh
 python3 $C/icount.py --key host --build-dir build-bench/bench/icount --prefix catinuum_icount_ \
@@ -122,18 +139,19 @@ python3 $C/ceilings.py measure --root . --key m4f --build-dir build-size   # the
 ctest --test-dir build-size -L link_gate             # on an Arm key
 ```
 
-`.github/workflows/ci.yml` runs every leg, each at both levels, with a nightly against catenae's
-`main`; `.github/workflows/bench.yml` counts the rows on catenae's six keys and measures the probes
-on the five under QEMU. There is no site yet, and no `docs.yml`: catenae's `scripts/build_site.sh`
-needs a guide and a Doxyfile, which come with the pages; until then the checks job runs StrictDoc's
-export alone.
+`.github/workflows/ci.yml` runs every leg, each at both levels and with the examples, with a nightly
+against catenae's `main`; `.github/workflows/bench.yml` counts the rows on catenae's six keys and
+measures the probes on the five under QEMU. There is no site yet, and no `docs.yml`: catenae's
+`scripts/build_site.sh` needs a guide and a Doxyfile, which come with the pages; until then the
+checks job runs StrictDoc's export alone.
 
 ## Where things are
 
 `include/catinuum/` the library (`catinuum.h` every public header, `namespace.h` the macros that
 open its namespace); `tests/` the battery, with `tests/compile_fail/`, `tests/link/` and
-`tests/fixtures/`; `bench/` the harness's workloads (`icount/`), probes (`probe/`) and records,
-with `bench/README.md`;
+`tests/fixtures/`; `examples/` what the pages include, each program run by CTest, with the tables
+the bench's rows and probes run too (`pitch_tables.h`); `bench/` the harness's workloads
+(`icount/`), probes (`probe/`) and records, with `bench/README.md`;
 `requirements/` the StrictDoc documents, with catenae's grammar and catinuum's configuration;
 `docs/design/` the designs a stage or an analyzer is written from, `docs/audits/` their readings,
 `docs/sketches/` throwaway evidence; `cmake/catinuum_catenae.cmake` how catenae is found and held

@@ -10,12 +10,13 @@ if(CATENAE_CHECKS STREQUAL "audit")
 endif()
 
 # catenae's probe headers, the call markers the callmax_ rows are counted between and the stack
-# meter, from the checkout that holds catenae's target; and this directory, for pitch_tables.h.
+# meter, from the checkout that holds catenae's target; and examples/, for pitch_tables.h, the
+# low-pass the example's chains run too.
 get_target_property(_catinuum_catenae_root catenae SOURCE_DIR)
 
 add_library(catinuum_bench_support INTERFACE)
 target_include_directories(catinuum_bench_support INTERFACE "${_catinuum_catenae_root}/tools/probe"
-                                                            "${CMAKE_CURRENT_SOURCE_DIR}")
+                                                            "${PROJECT_SOURCE_DIR}/examples")
 target_link_libraries(catinuum_bench_support INTERFACE catinuum catenae::test_warnings)
 
 function(catinuum_add_icount scenario source)
@@ -78,7 +79,7 @@ catinuum_add_probe(yin probe/yin_probe.cpp)
 # precision (the M55) a double product is an instruction and no routine, which the gate cannot see.
 # Where double is software the gate's proof is here too, as catedyn's bench has it: the probe built
 # again with its low-pass made where it runs, by catenae's designer, is refused, which is why the
-# rows and the probe take bench/pitch_tables.h's table. CTest runs them in the Bench job,
+# rows and the probe take examples/pitch_tables.h's table. CTest runs them in the Bench job,
 # -L link_gate.
 if(CMAKE_SYSTEM_NAME STREQUAL "Generic" AND CMAKE_SYSTEM_PROCESSOR STREQUAL "arm")
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
