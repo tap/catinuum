@@ -14,7 +14,8 @@ three reviewers and then by two, and is revised by what each found:
 shifters to `tap/catinuum`, a library for pitch and time, written on catenae's public surface as
 catedyn and cat-af are. This is catinuum's design: it was written in catenae, as D75, and is carried
 here with its sketch and its audit (`NOTICE.md` names the commits), changed in this paragraph
-alone.** Nothing of the detector's design changes by the move. Where it speaks of catenae's own
+and, on 2026-12-31, by section 17, which lists five figures the library's battery read beside
+this document's.** Nothing of the detector's design changes by the move. Where it speaks of catenae's own
 header, card, requirements, battery, ratchet rows, probe set, example, C ABI section, notebook,
 guide page and glossary rows for the detector, they are catinuum's: `catenae/yin.h` is
 `catinuum/yin.h` and its names are `catinuum::`'s, CAT-YIN-nnn is CTN-YIN-nnn, and
@@ -701,3 +702,22 @@ is level with second order at 0.225.
 - A rate below 22.05 kHz, and a detector with no decimator.
 - A search spread over calls, and a `yin` in fixed point.
 - A period was not given to a `feedback_delay`.
+
+## 17. What the battery read
+
+*Added in catinuum on 2026-12-31, the maintainer's choice of that day.* The figures above are the
+sketch's programs' (`docs/sketches/yin/`). The library's battery (`tests/test_yin*.cpp`) runs other
+draws and more of some signals, and at five places it read a figure beside the one this document
+has. Each is in the requirement named, which is where the library states it; none is a promise the
+detector breaks, and the sections above are left as they were written.
+
+| Where | This document | The battery | The requirement |
+|---|---|---|---|
+| A wrong pitch after a change of note (section 9) | the last 4.6 ms after the change | once in 240 changes below 1320 Hz, an octave under the new note 29.2 ms after the change, while the window still holds both notes | CTN-YIN-025 |
+| The ring of the chain by 3 after a note ends (section 9) | periods of 5.97 to 6.41 frames | one sine's of 3,216 at 7.58 frames | CTN-YIN-027 |
+| A tone above 0.221 cycles per sample with no highest pitch given (section 9) | a fraction of itself, from 0.361 to 0.483 cycles per sample | from 0.462 to 0.483, itself, 50.5 to 66.5 cents sharp | CTN-YIN-035 |
+| A sung vowel read high (section 9) | in a room, at a threshold of 0.2, 36.1 % of its pitches | with no room too at that threshold, in a third of its pitches, so that share is the threshold's and not the room's | CTN-YIN-020, CTN-YIN-021 |
+| The chain's delay, by each factor (section 8) | each within 1.9 frames | each within 1.91 | CTN-YIN-015 |
+
+The tests that read them are the ones that cite each requirement
+(`python3 ../catenae/scripts/check_requirements.py --root .` lists them), in `catinuum_tests_yin`.

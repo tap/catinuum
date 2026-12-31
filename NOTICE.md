@@ -13,7 +13,7 @@ was designed in catenae, as its decision D75, and moved here on 2026-12-30 (`PLA
 
 | In catinuum | From catenae | At | What was changed |
 |---|---|---|---|
-| `docs/design/yin.md` | `docs/design/yin.md` | `528ee164133f48bff138c20bc69da7ab097d2fd5`, the pin | Its second status paragraph, reworded to be true read here: the header, the requirements and the battery it calls catenae's are catinuum's, and its sketch's commands need a checkout of catenae. Nothing else. |
+| `docs/design/yin.md` | `docs/design/yin.md` | `528ee164133f48bff138c20bc69da7ab097d2fd5`, the pin | Its second status paragraph, reworded to be true read here: the header, the requirements and the battery it calls catenae's are catinuum's, and its sketch's commands need a checkout of catenae. On 2026-12-31 its section 17 was added, the five figures the battery read beside its own (`PLAN.md`, P9). Nothing else. |
 | `docs/sketches/yin/` | `docs/sketches/yin/`, 28 files | `528ee164133f48bff138c20bc69da7ab097d2fd5`, the pin | A note that opens its `README.md`. Nothing else: its programs build a catenae checkout, which `CATENAE_ROOT` names. |
 | `docs/audits/2026-12-26-yin-design.md` | `docs/audits/2026-12-26-yin-design.md` | `528ee164133f48bff138c20bc69da7ab097d2fd5`, the pin | A note that opens it. Nothing else. |
 | `requirements/catenae.sgra` | `requirements/catenae.sgra` | `528ee164133f48bff138c20bc69da7ab097d2fd5`, the pin | Nothing: the requirements' grammar, which catinuum's documents import. |

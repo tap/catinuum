@@ -11,7 +11,7 @@ from (its D73 and D75), and the detector's design is `docs/design/yin.md`.
 
 ## 1. Decisions
 
-Each is the maintainer's, with its date. There are six; P4 is not used.
+Each is the maintainer's, with its date. There are eight; P4 is not used.
 
 | | Decision |
 |---|---|
@@ -21,6 +21,8 @@ Each is the maintainer's, with its date. There are six; P4 is not used.
 | P5 | **`main` was seeded.** *2026-12-30.* With `README.md` and `NOTICE.md` alone, commit `3797a05`, pushed by his permission for that one push. |
 | P6 | **Built as catedyn is.** *2026-12-30.* His word that catinuum is built the same way as catedyn: section 2's rows, each as catedyn has it by catenae's `docs/design/breakout.md`, and section 3's rules. |
 | P7 | **Its requirements are `CTN-`.** *2026-12-30.* Where the design says CAT-YIN-nnn, CTN-YIN-nnn; a test that cites a requirement of catenae's keeps its `CAT-`. |
+| P8 | **The ratchet's rows are built as catenae's bench is.** *2026-12-31, the recommendation put to him with the second pull request, which he took.* No flag for contraction, as catenae's and catedyn's rows are built, where the design counted with contraction off. A row's checksum is then its key's own. The design's stop on a result's bits between two keys (its section 15) is read of the battery's build, contraction off, where the detector's bits are pinned and are one value on every leg. |
+| P9 | **The carried design takes the battery's five figures.** *2026-12-31, the recommendation put to him, which he took.* `docs/design/yin.md` gains its section 17, the five figures the battery read beside the design's, each with its requirement; the sections before it stay as they were written. |
 
 ## 2. As catedyn is built
 
@@ -73,9 +75,9 @@ not the maintainer's choices, and each stands until he says otherwise:
   that is under the format's smallest normal value is out of range (CTN-YIN-003), where the design
   does not speak of one: its reciprocal can overflow, which GCC refuses in a constant expression. At
   run time a thread that flushes to zero reads such a pitch as 0, a pitch not given.
-- **What the battery read beside the design's figures.** The carried design is as catenae
+- **What the battery read beside the design's figures.** The carried design was as catenae
   published it. Where the battery met what the design's programs did not, the requirement says
-  that the battery read it, and the design is not amended: a wrong pitch 29.2 ms after a change of
+  that the battery read it; since P9 the design's section 17 lists them too: a wrong pitch 29.2 ms after a change of
   note, where the design's last is 4.6 ms (CTN-YIN-025); the chain's ring by 3 read once at 7.58
   frames, where the design has 5.97 to 6.41 (027); a tone from 0.462 to 0.483 cycles per sample
   with no highest pitch given, read as itself 50 to 66 cents sharp, where the design has a
@@ -99,12 +101,12 @@ are not the maintainer's choices either:
 - **Every row stands its last 160 calls between the markers**, where the design names them for
   `callmax_pitch_f32` alone: under QEMU the plugin then gives each row's sum over them, a frame's
   count once the window is full, which is what the design's stop is asked of (its section 15).
-- **The rows are built as catenae's bench is**, with no flag for contraction, where the design's
-  count was made with it off: a row's checksum is its key's own, and on a key whose unit fuses a
+- **The rows are built as catenae's bench is** (since decided, P8), with no flag for contraction,
+  where the design's count was made with it off: a row's checksum is its key's own, and on a key whose unit fuses a
   multiply and an add a row is fewer instructions than the same workload with contraction off,
   which is the build the design's stop compares.
-- **The design's stop on a result's bits between two keys is read of the battery's build.** Its
-  section 15 stops the work where a result's bits differ between two keys. The detector's bits are
+- **The design's stop on a result's bits between two keys is read of the battery's build** (since
+  decided, P8). Its section 15 stops the work where a result's bits differ between two keys. The detector's bits are
   pinned with contraction off, and there the pins are one value on every leg; built that way the
   rows print one checksum on every key. As the bench builds them a row's checksum is its key's
   own: the host and the soft-float M4 print one value, and a key whose unit fuses a multiply and an
