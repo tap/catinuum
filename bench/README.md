@@ -60,8 +60,10 @@ checksum on every key too. A row's checksum differing by key as the bench builds
 this tree's choice of build and not that stop (`PLAN.md`, section 2).
 
 A baseline is never typed in: it is copied from the `measured-<key>.json` artifacts of the Bench
-run that measured it, and the run is named here. The four rows' baselines are Bench run
-[52885209560](https://github.com/tap/catinuum/actions/runs/52885209560)'s, on every key. To
+run that measured it, and the run is named here. The first four rows' baselines are Bench run
+[52885209560](https://github.com/tap/catinuum/actions/runs/52885209560)'s, on every key, and
+`callmax_pitch_q31`'s Bench run
+[53058206209](https://github.com/tap/catinuum/actions/runs/53058206209)'s, on the five QEMU keys. To
 count them on the host (valgrind on `PATH`), or on a QEMU key with `--key` and `--plugin`:
 
 ```sh

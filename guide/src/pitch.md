@@ -3,8 +3,6 @@
 # Pitch
 
 A pitch detector reads a signal and says, every so often, how long one cycle of it takes.
-This page is about the chain ahead of the detector, what a result says and when, and
-what it gets wrong.
 
 The detector is `catinuum::yin`: steps 1 to 5 of de Cheveigné and Kawahara, "YIN, a
 fundamental frequency estimator for speech and music" (J. Acoust. Soc. Am. 111(4), 2002),
@@ -17,7 +15,7 @@ read between calls.
 
 A periodic sound, moved back by one period, lies on itself. So you would keep the last
 frames the callback saw, sum the squares of their differences from themselves at each
-*lag*, and take the lag where the sum is least. At a host's 48 kHz, down to 40 Hz:
+*lag*, and take the lag whose sum is least. At a host's 48 kHz, down to 40 Hz:
 
 ```cpp
 {{#include ../../examples/pitch.cpp:naive}}
@@ -25,17 +23,17 @@ frames the callback saw, sum the squares of their differences from themselves at
 
 ## What it costs on the target
 
-- **It reads the wrong pitch.** The example gives it a tone of 220 Hz in eight partials.
-  One period is 218.18 frames, which is no whole lag. Five periods are nearer one, so
+- **It reads the wrong pitch.** The example's tone of 220 Hz in eight partials has a
+  period of 218.18 frames, no whole lag. Five periods are nearer one, so
   the least difference is at 1091 frames: 44.0 Hz. The sound repeats at every multiple
   of its period, and the least sum picks among them by accident.
 - **All the work is in one call.** That reading sums 1,696,320 terms in the callback that
-  wants the result. Its instructions were not counted. The library's callback that ends a
-  hop, below, is 29,745 instructions on the M4F.
-- **The work grows as the square of the rate.** The window and the lags are both counted
-  in the host's frames, so twice the rate is four times the terms.
+  wants the result; its instructions were not counted. The library's call is in
+  the table below.
+- **The work grows as the square of the rate.** The window and the lags are both in the
+  host's frames, so twice the rate is four times the terms.
 
-The example prints the first two. Some of its output:
+The example prints the first two, among others:
 
 ```sh
 scripts/fetch_catenae.sh
@@ -51,6 +49,7 @@ the least difference, at 48000 Hz: a tone of 220 Hz at a lag of 1091 frames, 44.
   white noise       no pitch,   aperiodicity 0.796,  -20.6 dBFS
   silence           no pitch,   aperiodicity 1.000,   -inf dBFS
 a design for 80 to 1000 Hz, set between calls: lags 12 to 150, the tone 220.00 Hz
+q31 samples at 48000 Hz, by 4: a tone of 220 Hz 220.00 Hz, aperiodicity 0.000
 CATENAE_EXAMPLE_DONE ok=1
 ```
 
@@ -63,21 +62,21 @@ CATENAE_EXAMPLE_DONE ok=1
 ```
 
 The type's numbers are frames of the detector's own input. It learns no rate: its design
-is in cycles per sample, and its result in frames.
+is in cycles per sample, its result in frames.
 
 YIN divides the difference at each lag by the mean of the differences up to it. That
 curve, d', starts at 1 and falls toward 0 where the window repeats. The detector takes
-the *first* dip under a threshold, 0.1, not the least one. Then it reads the period
-between lags, near that dip.
+the *first* dip under a threshold, 0.1, not the least, and reads the period between
+lags, near it.
 
-![One window's d and d' against lag: the dip at a third of the period stays over the threshold, and the first dip under it is taken.](figures/pitch/difference.svg)
+![One window's d and d' against lag, with the threshold and the dip taken.](figures/pitch/difference.svg)
 
-The window is a vowel held at 244 Hz, whose period is 49.180 frames of the detector's.
-The detector reads 49.179. At a third of the period d' falls to 0.13, which the
+The window is a vowel held at 244 Hz, its period 49.180 frames of the detector's,
+which reads 49.179. At a third of the period d' falls to 0.13, which the
 threshold passes over. A threshold of 0.2 takes that dip, and reads 738 Hz.
 
-Each frame's terms are added as the frame arrives, so those sums are spread over every
-call. The call that ends a hop adds the window's three hops together, and searches.
+Each frame's terms are added as it arrives, so those sums are spread over every call.
+The call that ends a hop adds the window's three hops, and searches.
 
 ### The chain ahead of it
 
@@ -85,9 +84,9 @@ call. The call that ends a hop adds the window's three hops together, and search
 {{#include ../../examples/pitch.h:chain}}
 ```
 
-- **`sanitize`.** The filters after it are recursive, and a NaN stays in them. Without
-  it, one NaN in a tone lost 250 of the next 250 results, until a reset. With it, none.
-- **The decimator** brings the rate near 12 kHz. The lags are then few, and the
+- **`sanitize`.** The filters after it are recursive, and keep a NaN: without it, one
+  NaN in a tone lost 250 of the next 250 results, until a reset; with it, none.
+- **The decimator** brings the rate near 12 kHz, so the lags are few and the
   detector's work no longer grows with the host's rate.
 - **The low-pass** takes down the brightness the decimator leaves under the detector's
   Nyquist, which is misread.
@@ -95,8 +94,8 @@ call. The call that ends a hop adds the window's three hops together, and search
 
 ![What a pulse reads at 72 pitches, with the low-pass and without: without it some read an octave low, a twelfth low or nothing.](figures/pitch/low_pass.svg)
 
-The pulse's partials are all of one level. A result is *gross* when it lies over 316
-cents from the pitch. Of 24 pitches in each of three bands, 41 to 200, 200 to 800 and
+The pulse's partials are of one level. A result is *gross* when over 316 cents
+from the pitch. Of 24 pitches in each of the bands 41 to 200, 200 to 800 and
 800 to 2000 Hz, the chain without its low-pass reads 3, 13 and 14 gross, and 8 of the
 lowest band with no pitch. The chain reads every one, within 0.02, 0.08 and 0.36 cents.
 
@@ -108,13 +107,27 @@ The factor is in the chain's type, and the host learns its rate at run time.
 {{#include ../../examples/pitch.h:rate}}
 ```
 
-So it picks once, and keeps two function pointers.
+So it picks once, keeping two function pointers.
 
 ```cpp
 {{#include ../../examples/pitch.cpp:pick}}
 ```
 
 A saw at 440 Hz, through the chain for each of the nine rates, reads within 0.05 cents.
+
+### A host in fixed point
+
+The detector is `float`'s and `double`'s, with no fixed-point form.
+
+```cpp
+{{#include ../../examples/pitch.h:fixed}}
+```
+
+The results are, bit for bit, the float chain's of the same samples.
+
+Given up is a core with no floating-point unit, where the float chain is too slow to use:
+on such a Cortex-M4, 582 million instructions a second at 48 kHz, from the row `pitch_f32`
+on `m4-softfp`, whole, over its 19,200 frames.
 
 ### A result every hop
 
@@ -127,7 +140,7 @@ detector at most one hop sees every result. By 4, a callback is 12 frames of a h
 120, so one in ten brings one.
 
 A result is two numbers. The *period* is in frames of the detector's input, fractional,
-and 0 where there is no pitch; `hertz()` turns it into the host's units. The
+and 0 with no pitch; `hertz()` turns it into the host's units. The
 *aperiodicity* is the depth of the dip taken, on 0 to 1: how far the window was from
 repeating. A pitch has one under the threshold. Silence reads a period of 0 and an
 aperiodicity of exactly 1, and white noise no pitch at about 0.8.
@@ -139,13 +152,12 @@ It is no level. A saw scaled by -300 dB still reads its pitch, with the meter at
 
 A result compares two stretches of the past, and its period is that of their middle:
 (`Window` - 1 + period) / 2 frames before the last frame read, and the chain's delay
-before that. By 4 at 48 kHz the instant is 15.7 ms back at 1 kHz, 19.7 ms at 110 Hz and
-27.4 ms at 41 Hz. The chain by 4 delays the detector's input by 2.56 of its frames, and
-`latency_before<T>()` gives it.
+before that. By 4 at 48 kHz that is 15.7 ms back at 1 kHz, 19.7 ms at 110 Hz and
+27.4 ms at 41 Hz. The chain by 4 delays the detector's input by 2.56 of its frames, which
+`latency_before<T>()` gives.
 
 On a sung line whose pitch wanders, a result lies 1.1 cents rms from the pitch at the
-instant it describes, and 31 cents rms from the pitch when it comes. It is late, not
-wrong.
+instant it describes, and 31 cents rms from the pitch when it comes: late, not wrong.
 
 ### A new design between calls
 
@@ -156,7 +168,7 @@ wrong.
 The designer works in `float` alone, so a host calls it where it learns its rate, and
 it can refuse a spec. The next result is that of a detector which had the design from
 its reset: the sums run to the type's longest lag whatever the design's range. So the
-range bounds the search, and not the cost. Nor does it reject a tone above it: under this
+range bounds the search, not the cost. Nor does it reject a tone above it: under this
 design 1200 Hz reads 600, at an aperiodicity near 0. Sines below it have no pitch.
 
 An image with that call links no software `double`
@@ -164,19 +176,21 @@ An image with that call links no software `double`
 
 ### What a callback costs
 
-The chain by 4, in callbacks of 48 frames, 1 ms at 48 kHz. The call to budget for is the
-one that ends a hop. The count is the worst call of a run that finds a period of 299
+The chain by 4, in callbacks of 48 frames, 1 ms at 48 kHz. Budget for the call that
+ends a hop: the count is the worst of a run that finds a period of 299
 frames after many dips.
 
 | | M4F | M33 | M55 |
 |---|--:|--:|--:|
 | That call, instructions | 29,745 | 29,794 | 19,467 |
+| The same, from q31 samples | 29,613 | 29,719 | 19,296 |
 | The chain's state, bytes | 8,820 | 8,820 | 8,820 |
 | Its workspace, bytes | 648 | 648 | 648 |
 | A call's stack, bytes | 292 | 292 | 304 |
 
-The counts are the row `callmax_pitch_f32` of `bench/baselines.json`; the sizes are the
-`yin` probe's, in `bench/ceilings.json`. Neither chain has the meter.
+The counts are the rows `callmax_pitch_f32` and `callmax_pitch_q31` of
+`bench/baselines.json`; the sizes are the `yin` probe's, in `bench/ceilings.json`. No chain
+there has the meter.
 [Measuring](https://tap.github.io/catenae/measuring.html) explains both scripts and the
 plugin, built as `bench/README.md` says.
 
@@ -207,7 +221,7 @@ results that agree does not remove it. The new note was read for good after 34.5
 the median, 40.4 ms at worst. Between 440 and 660 Hz 5 changes of 1,200 read 220 Hz:
 most results have no pitch while the window holds both.
 
-![Results across a change of note: from 880 to 1320 Hz every change reads 440 Hz while the window holds both notes.](figures/pitch/change_of_note.svg)
+![Results across changes of note from 880 to 1320 Hz, with the readings of 440 Hz.](figures/pitch/change_of_note.svg)
 
 **Two notes at once.** A channel has one period. Two notes held together were not
 measured; a window that holds two is the case above.
