@@ -59,11 +59,12 @@
 /// |             | the chain's own filters; a vibrato on strong high partials and a fast glide, which lose         |
 /// |             | results; noise near a tone's level; noise of a narrow band, which is given a pitch; a strong    |
 /// |             | second partial, read an octave high; a weak first one; stretched partials, read sharp; a tone   |
-/// |             | above 0.221 cycles per sample, read as a fraction of itself; a tone below the lowest or far     |
-/// |             | under a constant, which has none; samples near the largest a float has, and a sample not finite |
-/// |             | without `sanitize`, after which the chain has none until a reset; no low-pass; a level outside  |
-/// |             | float's 1e-18 to 1e16; the period within 0.01 frame of where the read is least, the most of it  |
-/// |             | by a whole lag                                                                                  |
+/// |             | above the design's range, or above 0.221 cycles per sample whatever the range, which can be     |
+/// |             | read as a fraction of itself, unmarked; a sine or a saw below the range, or a tone far under a  |
+/// |             | constant, which has none; samples near the largest a float has, and a sample not finite without |
+/// |             | `sanitize`, after which the chain has none until a reset; no low-pass; a level outside float's  |
+/// |             | 1e-18 to 1e16; the period within 0.01 frame of where the read is least, the most of it by a     |
+/// |             | whole lag                                                                                       |
 ///
 /// Its requirements, @reqref{CTN-YIN-001} to @reqref{CTN-YIN-019}, are in `requirements/yin.sdoc`,
 /// with its limits after them.
@@ -161,7 +162,8 @@ struct yin_result {
 /// What a detector's designer is asked for. A pitch is in cycles per sample of the detector's own
 /// input, so the rate is the one a decimator ahead of it leaves. `yin_spec<S>{}` searches as far as
 /// the type goes at the paper's threshold, and makes a design in every type: a bound of 0 is the
-/// type's own. Give `highest`: at 0 the search starts at a lag of 2 frames.
+/// type's own. Give `highest`: at 0 the search starts at a lag of 2 frames. The bounds choose the lags
+/// searched and reject no tone: one above `highest` can be read as a fraction of itself.
 template <typename S>
 struct yin_spec {
     static_assert(detail::yin_format<S>::k_made, "catinuum: a pitch detector's spec");

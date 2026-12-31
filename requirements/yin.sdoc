@@ -876,3 +876,35 @@ RATIONALE: >>>
 The floor is of the detector's own input, and knows nothing of what the chain took away ahead of
 it.
 <<<
+
+[REQUIREMENT]
+UID: CTN-YIN-045
+TITLE: A tone above a narrower range is not rejected
+KIND: Limit
+WHEN: >>>
+A design's range is narrower than its type's, its threshold is 0.1, and a tone lies outside the
+range by half a lag or more: its period is that far under the design's shortest lag or over its
+longest.
+<<<
+THEN: >>>
+Above the range it can be read as a fraction of itself, at an aperiodicity under the threshold and
+often near 0, so nothing marks it. The range reaches a whole number of the tone's periods that lies
+within it or up to half a lag beyond either end. A clean sine of a period of 4.53 frames or more was
+always read at the first such number, and had no pitch, at an aperiodicity of 1.000, where the range
+reaches none, as just above one of less than an octave. A shorter sine, and a saw or a pulse with
+partials to near the detector's Nyquist, was read at the first or a later one, or had no pitch.
+Below the range a sine, a saw and a pulse had no pitch, to twice the longest lag; but a pulse there
+can be given one, and was in 14 results of 276 under a design for 40 to 1000 Hz at 12 kHz.
+Under one for 80 to 1000 Hz, 1050, 1200, 2000 and 2400 Hz read through the chain as 525, 600, 1000
+and 800 Hz. This was measured for designs of 80 to 1000, 200 to 400 and 100 to 120 Hz, in ``float``,
+without the tones that stand within a tenth of a lag of where a range's reach begins or ends, whose
+phase decides, and bounds nothing.
+<<<
+RATIONALE: >>>
+The range chooses the lags that are searched, and d' is as near 0 at two periods of a tone as at
+one, so a dip in the range does not say that the tone is in it. A dip is a whole lag, and the
+period is read up to half a lag from it. A caller who must reject a tone above its range gives a
+``highest`` as high as the tones that can come, and tests the period. CTN-YIN-034 and CTN-YIN-035
+say what is read of a sine under 4.53 frames in the type's own range, and CTN-YIN-031 of a tone
+whose second partial is far over its others, which is read an octave high from below a range too.
+<<<
