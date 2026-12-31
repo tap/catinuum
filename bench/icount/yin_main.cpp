@@ -49,6 +49,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <type_traits>
 
 #include "call_marker.h"
 #include "catenae/biquad.h"
@@ -129,10 +130,11 @@ namespace {
     };
 
 
-    /// The next call's frames.
-    void fill(source& from, buffer& in) noexcept {
+    /// The next call's frames. A template, so that a row compiles no conversion of another's.
+    template <typename Sample>
+    void fill(source& from, std::array<Sample, k_call>& in) noexcept {
         constexpr std::uint32_t every = k_again != 0 ? k_again : 1;
-        for (sample& frame : in) {
+        for (Sample& frame : in) {
             if constexpr (k_tone) {
                 frame = 0.5f * (from.phase - 0.5f);
                 from.phase += k_step;
@@ -142,11 +144,12 @@ namespace {
                 from.seed = k_again != 0 && from.given % every == 0 ? 1u : from.seed;
                 ++from.given;
                 from.seed = from.seed * 1664525u + 1013904223u;
-#if CATINUUM_YIN_ROW == 4
-                frame = (static_cast<std::int32_t>(from.seed >> 8u) - 8388608) * 128; // the float below, exactly
-#else
-                frame = 0.5f * (static_cast<float>(from.seed >> 8u) / 8388608.0f - 1.0f);
-#endif
+                if constexpr (std::is_same<Sample, float>::value) {
+                    frame = 0.5f * (static_cast<float>(from.seed >> 8u) / 8388608.0f - 1.0f);
+                }
+                else {
+                    frame = (static_cast<Sample>(from.seed >> 8u) - 8388608) * 128; // the same value, exactly
+                }
             }
         }
     }
