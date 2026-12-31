@@ -1,0 +1,169 @@
+# catinuum: the plan
+
+catinuum is pitch and time for audio, written on [catenae](https://github.com/tap/catenae):
+analyzers that measure a pitch, and processes that change a pitch or a duration. It is a library
+like any other written on catenae, as `tap/catedyn` and `tap/cat-af` are: it meets catenae's public
+contracts and uses nothing private to it. Its namespace is `catinuum::`.
+
+This file says what is decided for catinuum, and, apart from that, what its first pull request
+chose where catedyn's way did not settle it. catenae's `PLAN.md` holds the decisions this library came
+from (its D73 and D75), and the detector's design is `docs/design/yin.md`.
+
+## 1. Decisions
+
+Each is the maintainer's, with its date. There are six; P4 is not used.
+
+| | Decision |
+|---|---|
+| P1 | **The library, and its name.** *2026-12-23 and 2026-12-30.* A pitch shifter is a library's, written on catenae's public surface: his choice of 2026-12-23. A pitch detector is that library's too, and the library is `tap/catinuum`, a library for pitch and time, written on catenae as catedyn and cat-af are, its name and its repository of the same day: his choices of 2026-12-30 (catenae's D73 as it now reads). |
+| P2 | **The detector is catinuum's.** *2026-12-30, which replaces his choice of 2026-12-23 that it was catenae's.* YIN, the pitch detector designed in catenae as its D75, is built here, by that design, taken as written: `docs/design/yin.md`, its section 1 what he settled (Y1 to Y14, the move its Y13). It is catinuum's first pull request. Of the design's work only the analyzer contract's mend was catenae's, which is done. |
+| P3 | **The detector is cleared.** *2026-12-30.* His word that the detector's code may be written, which ends the wait of the design's Y2 (its Y14). |
+| P5 | **`main` was seeded.** *2026-12-30.* With `README.md` and `NOTICE.md` alone, commit `3797a05`, pushed by his permission for that one push. |
+| P6 | **Built as catedyn is.** *2026-12-30.* His word that catinuum is built the same way as catedyn: section 2's rows, each as catedyn has it by catenae's `docs/design/breakout.md`, and section 3's rules. |
+| P7 | **Its requirements are `CTN-`.** *2026-12-30.* Where the design says CAT-YIN-nnn, CTN-YIN-nnn; a test that cites a requirement of catenae's keeps its `CAT-`. |
+
+## 2. As catedyn is built
+
+Each row is as catedyn has it, by catenae's `docs/design/breakout.md` (the E numbers are that
+plan's, each the maintainer's choice for catedyn) and catedyn's own `PLAN.md`, and is catinuum's by
+P6. What he changes is changed here.
+
+| | As catedyn has it | Here |
+|---|---|---|
+| O1 | catenae is a checkout at a pin: no submodule and no `FetchContent`, the commit one file, the checkout beside the library or named by a cache variable, an including project's own target used first, configure stopping off the pin unless told not to (E26). | `catenae.pin`; `../catenae` or `CATINUUM_CATENAE_ROOT`; `-DCATINUUM_CHECK_PIN=OFF`; `cmake/catinuum_catenae.cmake`, `scripts/fetch_catenae.sh`. |
+| O2 | CMake alone, until waf is asked for (E31). | The same. |
+| O3 | Every leg from the first pull request, each at both check levels, and a nightly against catenae's `main`; catenae's CI does not build the library (E30, E31). | `.github/workflows/ci.yml`, section 6. |
+| O4 | catenae's rules adopted by name, or the plan says which are not (E31). | Section 3. |
+| O5 | Requirements of its own under its own prefix, `CDY-` (E28); a test that cites a requirement of catenae's keeps its `CAT-`. | `CTN-` (P7). |
+| O6 | Its names in an inline namespace spelled by catenae's `CATENAE_CHECKS_NAMESPACE`, so an object built at one check level does not link into an image built at the other (E15, catenae's CAT-ABI-003); a trait of catenae's specialised in `namespace catenae` (E2). | `CATINUUM_BEGIN_NAMESPACE` and `CATINUUM_END_NAMESPACE`, `include/catinuum/namespace.h`. |
+| O7 | Its own `PLAN.md`, `CLAUDE.md`, `.clang-format`, `.clang-tidy` and workflows (E31). | The same, the two formats' files catenae's copied whole. |
+| O8 | A file at its root that catenae's source checks and trace read it by (E16), the checks run from the checkout at the pin. | `workshop.toml`. |
+| O9 | Its battery built with the test support catenae offers, public and provisional (E17). | `tests/CMakeLists.txt`. |
+| O10 | After its seed, `main` is reached by pull request (E32). | Everything after the seed (P5) by pull request. |
+| O11 | No license is chosen: no license file and no identifier, the banner `Copyright 2026 Timothy Place` (E33: as catenae's). | The same, as `NOTICE.md` has said since the seed. |
+
+Six things this pull request chose that catedyn's way and the design do not settle. They are not
+the maintainer's choices, and each stands until he says otherwise:
+
+- **The design's second pull request is split in two.** The design's section 12 has the detector's
+  header, requirements, battery, ratchet and probe set in one pull request. Here the ratchet's rows
+  and the probe set `yin`, with its ceilings and the design's gate over that set's image
+  (`link_gate.YinImageHasNoSoftwareDouble`), follow in a pull request of their own (section 7): they
+  need the bench's build, its job and its records, which catedyn too brought after its seed. What
+  the detector links is held in this one all the same (CTN-YIN-018): on the Cortex-M legs catenae's
+  `scripts/link_gate.py` reads an image of a `float` detector whose design is made at run time
+  (`tests/link/yin_made_at_run_time.cpp`), and refuses the same image in `double` where double is
+  software.
+- **The link cases stand on a fixture.** catedyn's link cases link its compiled designers. catinuum
+  compiles no source yet, so `tests/fixtures/catinuum_fixtures/level_word.cpp` is the function the
+  cases compile at each level. The library's first compiled source takes its place.
+- **No site yet.** catedyn's `docs.yml` builds a guide, a reference and the requirements' pages by
+  catenae's `scripts/build_site.sh`, which needs a guide and a Doxyfile. catinuum has neither, so
+  it has no such workflow until the pages' pull request. Until then the checks job of `ci.yml` runs
+  StrictDoc's export over the requirements, alone, so that a document StrictDoc would refuse is
+  seen in the pull request that writes it.
+- **The nightly's hour** is catedyn's, 13:41 UTC.
+- **Three refusals beyond the design's four.** The design's section 3 refuses a format that is not
+  `float` or `double`, a window that is not whole hops, a longest period under 3 and a window under
+  the longest period. The header refuses three more, each with a message of its own
+  (CTN-YIN-001): no channel, which has no result; a `Longest` above 2^17 frames, since from 2^18
+  a `float` period does not hold its 32nds of a lag and can be the longest lag plus 1 itself, where
+  the detector promises less; and a `Window` above 2^31 frames, which the state's 32-bit counts do
+  not hold. Without the last two a type would compile and break a promise. And a pitch of a spec
+  that is under the format's smallest normal value is out of range (CTN-YIN-003), where the design
+  does not speak of one: its reciprocal can overflow, which GCC refuses in a constant expression. At
+  run time a thread that flushes to zero reads such a pitch as 0, a pitch not given.
+- **What the battery read beside the design's figures.** The carried design is as catenae
+  published it. Where the battery met what the design's programs did not, the requirement says
+  that the battery read it, and the design is not amended: a wrong pitch 29.2 ms after a change of
+  note, where the design's last is 4.6 ms (CTN-YIN-025); the chain's ring by 3 read once at 7.58
+  frames, where the design has 5.97 to 6.41 (027); a tone from 0.462 to 0.483 cycles per sample
+  with no highest pitch given, read as itself 50 to 66 cents sharp, where the design has a
+  fraction of it (035); a sung vowel read high at a threshold of 0.2 with no room, in a third of
+  its pitches (020, 021); and the chain's delay by 3 within 1.91 frames, where the design has 1.9
+  (015).
+
+## 3. The rules, as catedyn adopts them
+
+By P6 and row O4. catenae's decisions by name, as catenae's `PLAN.md` words them, with
+catinuum's names where they name catenae's:
+
+- D2: strict C++17, one code path, clean at 17, 20 and 23.
+- D21 and D22: no exceptions, no RTTI, no heap; what can fail returns a `status` or an `expected`,
+  outside the audio path.
+- D34, D50 and D54: a stage is a configuration; its state and its workspace are plain aggregates.
+  D49: the configuration resets the state. D11: an analyzer reads a signal and changes nothing.
+- D6, D13, D29 and D42: channel counts, formats, ratios and layouts are compile-time; a chain is a
+  type. D35 and D10: a stage publishes how its output arrives.
+- D27: run-time checks where a caller's buffers enter, the library's promises at the audit level.
+- D24 and D36: a stage or an analyzer is `<name><S, ...>`, the sample type first and always
+  written.
+- D4: templates whose numbers matter are headers, the rest one static library.
+- D40: include guards, `CATINUUM_<PATH>_<FILE>_H`. D20 and D30: naming and formatting, by catenae's
+  `.clang-format` and `.clang-tidy`.
+- D31: warnings are errors under catenae's sets. D23: MISRA C++:2023 and ASIL B in mind, nothing
+  claimed.
+- D12: published literature only, cited; honest limits stated and pinned by a test.
+- D32: a header's requirements are a StrictDoc document, each limit a requirement a test pins.
+- D53: a guide chapter is written by a spawned agent on the Fable model.
+- `STYLE.md` and the glossary's words; a header comment's budget of 72 lines; one home per fact; a
+  measured number quoted with the command that reproduces it, and never typed in.
+
+Not adopted: D26, the amalgamation (catinuum ships none), and waf (O2). D28, the FFT back ends, is
+not met yet: the detector has no transform.
+
+## 4. What is here
+
+`include/catinuum/` is the library: `yin.h`, the detector, with its kernel `detail/yin_kernel.h`,
+and `namespace.h`; `catinuum/catinuum.h` includes every public header. It is headers alone, the
+detector's designer being a constant expression, so the target `catinuum` is an interface library
+until a source is compiled. `requirements/` holds the StrictDoc documents (`yin.sdoc`, CTN-YIN-).
+`tests/` is the battery: one image, `catinuum_tests_yin` (`test_yin.cpp`, the promises, over
+`yin_support.h` and its pins in `support/yin_fingerprints.h`; `test_yin_accuracy.cpp`; and the limits,
+`test_yin_limits.cpp`, `test_yin_limits_notes.cpp` and `test_yin_limits_rooms.cpp`),
+the compile-fail cases (`tests/compile_fail/yin_*.cpp`), the link cases (`tests/link/`, over the
+fixture of `tests/fixtures/`) and, on the Cortex-M legs, the link gate over a `float` detector's
+image. `docs/design/yin.md` is the detector's design, with its sketch (`docs/sketches/yin/`,
+throwaway evidence: nothing is copied from it unread) and the record of its two readings
+(`docs/audits/2026-12-26-yin-design.md`), each carried from catenae; `NOTICE.md` names the commits.
+
+## 5. Build and test
+
+```sh
+scripts/fetch_catenae.sh                       # catenae at the pin, into ../catenae
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release # -DCATENAE_CHECKS=audit, -DCATENAE_CXX_STANDARD=20
+cmake --build build                            # -DCATINUUM_CATENAE_ROOT=DIR for another checkout
+ctest --test-dir build --output-on-failure     # -L compile_fail, -L link; -L link_gate on Arm
+```
+
+catenae's source checks read this tree's `workshop.toml` when given `--root .`: `check_guards.py`,
+`check_layout.py`, `check_umbrella.py`, `check_detail.py`, `check_budgets.py`,
+`check_requirements.py` (the trace, with catenae's `CAT-` read from `../catenae`), and with a Clang
+compile database `check_naming.py` and `check_shifts.py`. The cross legs take catenae's toolchain
+files: `-DCMAKE_TOOLCHAIN_FILE=../catenae/cmake/arm-cortex-m4-mps2.cmake` and the others, as
+catenae's `CLAUDE.md` says.
+
+## 6. The legs
+
+Linux GCC 13 and Clang 18, Windows MSVC, macOS AppleClang, ASan with UBSan, the Cortex-M4 with soft
+float, the M4F, the M33 and the M55 under `qemu-system-arm`, and Hexagon under `qemu-hexagon`, each
+at C++17 and both check levels, against catenae at the pin (`.github/workflows/ci.yml`). A job runs
+the source checks, the trace, StrictDoc's export of the requirements, clang-format and clang-tidy.
+The nightly builds Linux GCC 13 and Clang 18 at both levels against catenae's `main`.
+
+## 7. The roadmap
+
+The detector's parts are items 2 to 4 of the design's section 12; its item 1, the analyzer
+contract's mend, was catenae's and is done. Item 2 is split in two here, rows 1 and 2, which is this
+pull request's choice (section 2):
+
+| | What | State |
+|---|---|---|
+| 1 | **The detector in `float` and `double`**: the header and its kernel, the requirements, the battery, on the build this file describes, with the link gate over the detector's own image (CTN-YIN-018). Without the ratchet and the probe set. | This pull request. |
+| 2 | **The ratchet's rows and the probe set**: the detector's counted workloads, and the probe set `yin`, the chain by 4 with a design made at run time, with its ceilings and `link_gate.YinImageHasNoSoftwareDouble` over it (the design's section 11.2). | |
+| 3 | **The pages**: the example, the C ABI's section, the notebook, the guide's page and the glossary's rows (*lag*, *period*, *aperiodicity*), with the site. | |
+| 4 | **Fixed point**, after a model and the maintainer's reading of it. | |
+
+After the detector: **pitch shifting and time stretching**. TD-PSOLA and a phase vocoder are named
+(catenae's D73) and neither is designed: each gets a design and a decision of its own here.
+catenae's `PLAN.md` section 13 says what a reading found such a library to meet.
