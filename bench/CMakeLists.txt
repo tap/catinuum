@@ -104,6 +104,9 @@ int main() { return 0; }" CATINUUM_HARDWARE_DOUBLE)
         target_compile_definitions(catinuum_gate_low_pass_at_run_time
                                    PRIVATE CATENAE_PROBE_STACK=0 CATINUUM_PROBE_LOW_PASS_AT_RUN_TIME=1)
         target_link_libraries(catinuum_gate_low_pass_at_run_time PRIVATE catinuum_bench_support catenae::trap_handler)
+        # The Bench job builds the probes by name, so the gate's image is built with the probe it
+        # is the proof for.
+        add_dependencies(catinuum_probe_yin catinuum_gate_low_pass_at_run_time)
         add_test(NAME link_gate.ALowPassMadeAtRunTimeLinksSoftwareDouble
                  COMMAND ${Python3_EXECUTABLE} "${_catinuum_catenae_root}/scripts/link_gate.py" --expect-refusal
                          $<TARGET_FILE:catinuum_gate_low_pass_at_run_time>)
