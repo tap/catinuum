@@ -326,6 +326,19 @@ The chapter (`guide/src/pitch.md`, and the two parts of `examples/pitch.cpp` it 
   held together, and the reader is sent to the change of note, the one case of a window that holds
   two.
 
+What the pull request after the pages chose the same way. The maintainer asked on 2026-12-31 for a
+limit on tones above a narrowed range, in the requirements and on the card; the words and the
+measurement are the pull request's:
+
+- **CTN-YIN-045 is a limit of its own**, beside CTN-YIN-034, which speaks of a `highest` of 0.175
+  and of tones over 0.221 cycles per sample. It says what a range does to a tone above it: a clean
+  sine is read at the first whole number of its periods that the range reaches, and has no pitch
+  where it reaches none.
+- **It is measured on three ranges**, 80 to 1000, 200 to 400 and 100 to 120 Hz at 12 kHz, in
+  `float`, with a sine, a saw and a pulse, and behind the chain at four tones.
+- **The card gives both**: above the design's range, and above 0.221 cycles per sample whatever the
+  range; and `yin_spec` says that its bounds reject no tone.
+
 ## 3. The rules, as catedyn adopts them
 
 By P6 and row O4. catenae's decisions by name, as catenae's `PLAN.md` words them, with
@@ -472,7 +485,7 @@ first pull request's choice (section 2):
 |---|---|---|
 | 1 | **The detector in `float` and `double`**: the header and its kernel, the requirements, the battery, on the build this file describes, with the link gate over the detector's own image (CTN-YIN-018). Without the ratchet and the probe set. | Done: pull request 1. |
 | 2 | **The ratchet's rows and the probe set**: the detector's counted workloads, and the probe set `yin`, the chain by 4 with a design made at run time, with its ceilings and `link_gate.YinImageHasNoSoftwareDouble` over it (the design's section 11.2). | Done: pull request 2. Its baselines and ceilings are its own Bench run's, 52885209560. |
-| 3 | **The pages**: the example, the C ABI's section, the notebook, the guide's page and the glossary's rows (*lag*, *period*, *aperiodicity*), with the site. | Written, in the third pull request. The example is written: `examples/pitch.h` and `pitch.cpp`, with the low-pass's table moved beside them, built and run on every leg. The C ABI's section is written: `capi/pitch.cpp` over `capi/catinuum_manifest.h`, the shared target `catinuum_c`, its battery (`tests/capi/`) and the bridge's `notebooks/catinuum_py.py`. The notebook is written: `notebooks/pitch.ipynb`, its five figures and its job in `ci.yml`. The site's scaffold is written: the guide's book with its About page and its Glossary, the glossary's three rows (`docs/glossary.md`), the reference's `docs/Doxyfile` and main page, and `.github/workflows/docs.yml`, which builds the site. The chapter is written: `guide/src/pitch.md`, Pitch, with two parts of `examples/pitch.cpp` it includes, the first thing one would write and a design set between calls. |
+| 3 | **The pages**: the example, the C ABI's section, the notebook, the guide's page and the glossary's rows (*lag*, *period*, *aperiodicity*), with the site. | Done: pull request 4 (pull request 3 is the wording of a companion library). The example is written: `examples/pitch.h` and `pitch.cpp`, with the low-pass's table moved beside them, built and run on every leg. The C ABI's section is written: `capi/pitch.cpp` over `capi/catinuum_manifest.h`, the shared target `catinuum_c`, its battery (`tests/capi/`) and the bridge's `notebooks/catinuum_py.py`. The notebook is written: `notebooks/pitch.ipynb`, its five figures and its job in `ci.yml`. The site's scaffold is written: the guide's book with its About page and its Glossary, the glossary's three rows (`docs/glossary.md`), the reference's `docs/Doxyfile` and main page, and `.github/workflows/docs.yml`, which builds the site. The chapter is written: `guide/src/pitch.md`, Pitch, with two parts of `examples/pitch.cpp` it includes, the first thing one would write and a design set between calls. |
 | 4 | **Fixed point**, after a model and the maintainer's reading of it. | |
 
 After the detector: **pitch shifting and time stretching**. TD-PSOLA and a phase vocoder are named
