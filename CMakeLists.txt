@@ -3,11 +3,12 @@
 # catinuum's build: the library over catenae's targets, catenae taken from a checkout at the pin
 # (cmake/catinuum_catenae.cmake), and its battery made with the test support catenae offers
 # (catenae's cmake/catenae_testing.cmake): its image, the compile-fail cases and the link cases at
-# the two check levels.
+# the two check levels; and the ratchet's workloads and the probes (bench/).
 cmake_minimum_required(VERSION 3.25)
 project(catinuum VERSION 0.0.0 LANGUAGES CXX)
 
 option(CATINUUM_BUILD_TESTS "Build catinuum's battery" ${PROJECT_IS_TOP_LEVEL})
+option(CATINUUM_BUILD_BENCH "Build the ratchet's workloads and the size and stack probes (bench/)" OFF)
 
 # The standard and the flags, as catenae's own build has them: no exceptions and no RTTI anywhere,
 # the test framework included.
@@ -38,7 +39,12 @@ add_library(catinuum INTERFACE)
 add_library(catinuum::catinuum ALIAS catinuum)
 target_link_libraries(catinuum INTERFACE catenae::catenae catinuum_headers)
 
-if(CATINUUM_BUILD_TESTS)
+if(CATINUUM_BUILD_TESTS OR CATINUUM_BUILD_BENCH)
     enable_testing()
+endif()
+if(CATINUUM_BUILD_TESTS)
     add_subdirectory(tests)
+endif()
+if(CATINUUM_BUILD_BENCH)
+    add_subdirectory(bench)
 endif()

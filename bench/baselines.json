@@ -1,0 +1,37 @@
+{
+  "hexagon": {
+    "callmax_pitch_f32": 20239,
+    "pitch_f32": 2636454,
+    "yin_f32": 2317143,
+    "yin_tone_f32": 2072763
+  },
+  "host": {
+    "pitch_f32": 3866599,
+    "yin_f32": 2953284,
+    "yin_tone_f32": 2707500
+  },
+  "m33": {
+    "callmax_pitch_f32": 29794,
+    "pitch_f32": 6317138,
+    "yin_f32": 5401385,
+    "yin_tone_f32": 5321060
+  },
+  "m4-softfp": {
+    "callmax_pitch_f32": 776556,
+    "pitch_f32": 232951198,
+    "yin_f32": 224208890,
+    "yin_tone_f32": 218878099
+  },
+  "m4f": {
+    "callmax_pitch_f32": 29745,
+    "pitch_f32": 6320590,
+    "yin_f32": 5395314,
+    "yin_tone_f32": 5131696
+  },
+  "m55": {
+    "callmax_pitch_f32": 19467,
+    "pitch_f32": 3583718,
+    "yin_f32": 3051832,
+    "yin_tone_f32": 2814829
+  }
+}
