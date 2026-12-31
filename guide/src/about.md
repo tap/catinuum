@@ -6,7 +6,7 @@ catinuum is a library of pitch and time for audio: analyzers that measure a pitc
 processes that change a pitch or a duration, in namespace `catinuum::`. One analyzer is
 built, the pitch detector `yin`. The processes are not designed yet.
 
-It is written on [catenae](https://tap.github.io/catenae/), and what it adds is catenae's
+It is built on [catenae](https://tap.github.io/catenae/), and what it adds is catenae's
 kind of thing. `catinuum::yin<float, 1, 300, 120, 360>` is a catenae analyzer:
 `catenae::tap{detector}` puts it in a chain, the stages ahead of it in that chain are
 catenae's own, and its result is read between calls, as a meter's is. So most of what a

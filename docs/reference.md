@@ -6,7 +6,7 @@ its requirements to their entries on the [requirements' own pages](../requiremen
 with the tests that pin them and their results.
 
 catinuum's analyzers are catenae's kind of analyzer: what an analyzer, a tap, a stage and a chain
-are, and the rules a library on catenae keeps, are catenae's contract pages, in
+are, and the rules a library built on catenae keeps, are catenae's contract pages, in
 [catenae's reference](https://tap.github.io/catenae/api/index.html).
 
 The words are those of catenae's glossary and of catinuum's own, the @ref glossary. What catinuum
