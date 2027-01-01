@@ -44,9 +44,10 @@ to 880 Hz. *The room* is a synthetic one of 6 x 4.5 x 3 m, made by Allen and Ber
 pp. 943-950), the sound 1 m from its source; its reverberation time is the one measured of it.
 
 The numbers quoted were measured before the detector was written, by the programs of
-``docs/sketches/yin/``: ``bash docs/sketches/yin/run.sh BUILD - PART``, with ``CATENAE_ROOT``
-naming a checkout of catenae at the pin, prints a part again, and ``docs/design/yin.md`` names the
-part beside each number. The battery measures most of them again on the detector, over fewer
+the design's sketch, ``docs/sketches/yin/``, which is in the history: ``bd4b6f5`` is the last commit
+on ``main`` that holds it. There ``bash docs/sketches/yin/run.sh BUILD - PART``, with
+``CATENAE_ROOT`` naming a checkout of catenae at that commit's pin, prints a part again, and
+``docs/design/yin.md`` names the part beside each number. The battery measures most of them again on the detector, over fewer
 sounds of its own drawing, and prints what it reads in lines that open ``[ measured ]``; so a run
 reads a figure near the one quoted and not the figure itself, and where the battery met what those
 programs did not, the requirement says that the battery read it. What the battery does not run is
@@ -202,7 +203,7 @@ RATIONALE: >>>
 The paper takes the place from d and not from d', which the mean that divides it pulls to shorter
 lags, so d's own minimum is at the dip or later. The paper finds its parabola accurate unless the
 signal is strong above about a quarter of the rate; by a model of the paper in ``double``
-(``docs/sketches/yin/model.py``, the part ``read``), worst over 24 pitches from 800 to 2000 Hz,
+(the sketch's ``model.py``, the part ``read``), worst over 24 pitches from 800 to 2000 Hz,
 clean, a parabola is 4.42, 4.75 and 6.41 cents out for a sine, a saw and a pulse and 16 lags 0.34,
 0.35 and 0.36. d over a window that stands still is not even in the lag, so the mirror is an
 approximation, exact for a steady tone over whole periods and reached only by periods under 8

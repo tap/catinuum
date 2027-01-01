@@ -4,8 +4,8 @@
 
 **Carried from catenae, where the design was written and read, as it stood there (`NOTICE.md` names
 the commit); nothing in it is changed but this note.** The library it speaks of is catenae, and its
-paths and requirements are catenae's; the design and the sketch it names are here, at the same
-paths.
+paths and requirements are catenae's; the design it names is here, at the same path, and the sketch
+is in the history: `bd4b6f5` is the last commit on `main` that holds `docs/sketches/yin/`.
 
 Three reviewers read `docs/design/yin.md` as first drafted, side by side: one its mathematics, against
 the papers and with a detector of its own (findings 1 to 9); one its contracts, against the library's

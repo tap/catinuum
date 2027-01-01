@@ -19,7 +19,8 @@ puts ahead of it. The fifth came when fixed point was dropped
 | `callmax_pitch_f32` | the same chain over noise that comes again every 1,196 frames, 299 of the detector's, which it reads as a period of 299 frames after many dips: the worst single call of the last 160 (QEMU keys only) |
 | `callmax_pitch_q31` | that worst call for a host whose samples are q31: the same noise in q31, exactly, through the chain with `convert<q31, float, 1>` at its head where `sanitize<float, 1>` stands (QEMU keys only). Its results are the row above's, bit for bit, so the two checksums are one on each key |
 
-The noise is the generator of the design's counted workload (`docs/sketches/yin/yin_main.cpp`). The
+The noise is the generator of the design's counted workload (`docs/sketches/yin/yin_main.cpp`, which
+`bd4b6f5` is the last commit on `main` to hold). The
 chain's low-pass is a constant, `examples/pitch_tables.h`, the example's chains' too, which
 `tests/test_pitch_tables.cpp` checks against catenae's designer: that designer works in double, and
 the probe below must not link it.
@@ -50,7 +51,7 @@ qemu-system-arm -M mps2-an386 -nographic -semihosting -d plugin -plugin /tmp/lib
 ```
 
 The rows are built as catenae's are, with no flag for contraction, where the design's count was
-made with it off (`docs/sketches/yin/count.sh`). A compiler then fuses a multiply and an add
+made with it off (the same sketch's `count.sh`). A compiler then fuses a multiply and an add
 wherever the unit has the instruction, so a row is fewer instructions on such a key than the same
 workload built with `-ffp-contract=off`, the build the design's stop compares, and its checksum is
 that key's own. The design's section 15 also stops the work where a result's bits differ between

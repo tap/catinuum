@@ -14,7 +14,8 @@ section 7 the roadmap. catenae's `PLAN.md` holds the decisions the library came 
 **The detector is built**, catinuum's first pull request: YIN, a pitch detector,
 `yin<S, Ch, Longest, Hop, Window>` in `float` and `double` (`include/catinuum/yin.h`, its kernel
 `detail/yin_kernel.h`), by its design, `docs/design/yin.md`, carried from catenae with its sketch
-(`docs/sketches/yin/`) and the record of its readings (`docs/audits/2026-12-26-yin-design.md`); its
+(gone since the detector was finished; `bd4b6f5` is the last commit on `main` that holds
+`docs/sketches/yin/`) and the record of its readings (`docs/audits/2026-12-26-yin-design.md`); its
 requirements are `requirements/yin.sdoc` (CTN-YIN-), its battery an image of its own,
 `catinuum_tests_yin`. Where the design says CAT-YIN-nnn, `catenae/yin.h` and `catenae_tests_yin`,
 they are CTN-YIN-nnn, `catinuum/yin.h` and `catinuum_tests_yin`. That the ratchet and the probe
@@ -89,8 +90,8 @@ of those is a change to the page. What each part of that pull request chose is u
   one is a finding raised in catenae, not a workaround here.
 - **catenae is the checkout at the pin**, `catenae.pin`, beside this tree or where
   `CATINUUM_CATENAE_ROOT` names it. It is never edited from here.
-- **The sketch is throwaway evidence.** `docs/sketches/yin/` is not library code, and nothing is
-  copied from it unread.
+- **A sketch is throwaway evidence.** What is under `docs/sketches/` is not library code, nothing is
+  copied from it unread, and it goes with its design's last pull request. There is none now.
 - **A measured number is quoted with the command that reproduces it**, and never typed in.
 - catenae's `CLAUDE.md` rules on prose, layout, naming, requirements and the guide hold here:
   strict C++17 that is clean at 20 and 23, no exceptions, no RTTI, no heap, include guards
@@ -213,7 +214,7 @@ records, with `bench/README.md`; `requirements/` the StrictDoc documents, with c
 catinuum's configuration; `guide/` the mdBook source (`guide/src/` its pages, `guide/theme/`
 catenae's theme), `docs/Doxyfile` the reference's, over the headers, `docs/reference.md` and
 `docs/glossary.md`; `docs/design/` the designs a stage or an analyzer is written from,
-`docs/audits/` their readings, `docs/sketches/` throwaway evidence; `cmake/catinuum_catenae.cmake`
-how catenae is found and held to the pin, `scripts/fetch_catenae.sh` what fetches it;
+`docs/audits/` their readings, `docs/sketches/` throwaway evidence while there is any;
+`cmake/catinuum_catenae.cmake` how catenae is found and held to the pin, `scripts/fetch_catenae.sh` what fetches it;
 `workshop.toml` the names catenae's source checks read this tree by; `NOTICE.md` what was carried
 from catenae, and the commit of each.

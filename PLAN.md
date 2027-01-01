@@ -422,9 +422,10 @@ and the requirements') and the Glossary, which prints the rows of `docs/glossary
 its root, the reference under `api/` and the requirements under `requirements/`, built by catenae's
 `scripts/build_site.sh` over this tree (section 5); the target `catinuum_test_images` builds the
 battery's images whose results the requirements' pages list. `docs/design/yin.md` is the detector's
-design, with its sketch (`docs/sketches/yin/`, throwaway evidence: nothing is copied from it unread)
-and the record of its two readings (`docs/audits/2026-12-26-yin-design.md`), each carried from
-catenae; `NOTICE.md` names the commits.
+design, with the record of its two readings (`docs/audits/2026-12-26-yin-design.md`), each carried from
+catenae; `NOTICE.md` names the commits. Its sketch went with the detector's last pull request:
+`bd4b6f5` is the last commit on `main` that holds `docs/sketches/yin/`, and the numbers that the
+design and the requirements quote from it are printed again there.
 
 ## 5. Build and test
 
@@ -501,7 +502,7 @@ first pull request's choice (section 2):
 | 1 | **The detector in `float` and `double`**: the header and its kernel, the requirements, the battery, on the build this file describes, with the link gate over the detector's own image (CTN-YIN-018). Without the ratchet and the probe set. | Done: pull request 1. |
 | 2 | **The ratchet's rows and the probe set**: the detector's counted workloads, and the probe set `yin`, the chain by 4 with a design made at run time, with its ceilings and `link_gate.YinImageHasNoSoftwareDouble` over it (the design's section 11.2). | Done: pull request 2. Its baselines and ceilings are its own Bench run's, 52885209560. |
 | 3 | **The pages**: the example, the C ABI's section, the notebook, the guide's page and the glossary's rows (*lag*, *period*, *aperiodicity*), with the site. | Done: pull request 4 (pull request 3 is the wording of a companion library). The example is written: `examples/pitch.h` and `pitch.cpp`, with the low-pass's table moved beside them, built and run on every leg. The C ABI's section is written: `capi/pitch.cpp` over `capi/catinuum_manifest.h`, the shared target `catinuum_c`, its battery (`tests/capi/`) and the bridge's `notebooks/catinuum_py.py`. The notebook is written: `notebooks/pitch.ipynb`, its five figures and its job in `ci.yml`. The site's scaffold is written: the guide's book with its About page and its Glossary, the glossary's three rows (`docs/glossary.md`), the reference's `docs/Doxyfile` and main page, and `.github/workflows/docs.yml`, which builds the site. The chapter is written: `guide/src/pitch.md`, Pitch, with two parts of `examples/pitch.cpp` it includes, the first thing one would write and a design set between calls. |
-| 4 | **Fixed point.** | Dropped (P10). A fixed-point host's chain is an example and a section of the Pitch page instead: pull request 6. |
+| 4 | **Fixed point.** | Dropped (P10). A fixed-point host's chain is an example and a section of the Pitch page instead: pull request 6. With it the detector is done, and its sketch is removed (the design's section 12). |
 
 After the detector: **pitch shifting and time stretching**. TD-PSOLA and a phase vocoder are named
 (catenae's D73) and neither is designed: each gets a design and a decision of its own here.
