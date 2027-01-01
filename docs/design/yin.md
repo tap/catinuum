@@ -15,14 +15,17 @@ shifters to `tap/catinuum`, a library for pitch and time, written on catenae's p
 catedyn and cat-af are. This is catinuum's design: it was written in catenae, as D75, and is carried
 here with its sketch and its audit (`NOTICE.md` names the commits), changed in this paragraph
 and, on 2026-12-31, by section 17, which lists five figures the library's battery read beside
-this document's.** Nothing of the detector's design changes by the move. Where it speaks of catenae's own
+this document's, and section 18, which drops fixed point.** Nothing of the detector's design changes by the move. Where it speaks of catenae's own
 header, card, requirements, battery, ratchet rows, probe set, example, C ABI section, notebook,
 guide page and glossary rows for the detector, they are catinuum's: `catenae/yin.h` is
 `catinuum/yin.h` and its names are `catinuum::`'s, CAT-YIN-nnn is CTN-YIN-nnn, and
 `catenae_tests_yin` is `catinuum_tests_yin`. Every other name is catenae's, as written: a decision's
-number, `PLAN.md`, a requirement that is not the detector's, `bench/README.md`. The sketch and the
-audit are here, at the paths it gives; the sketch's programs build over a checkout of catenae, so
-its commands below are run with `CATENAE_ROOT` naming one, the pin's (the sketch's `README.md`).
+number, `PLAN.md`, a requirement that is not the detector's, `bench/README.md`. The
+audit is here, at the path it gives. **The sketch, `docs/sketches/yin/`, went with the detector's last
+pull request (section 12), on 2027-01-01: `bd4b6f5` is the last commit on `main` that holds it, and
+each of its files named below is that commit's.** Its commands below are run in a checkout of that
+commit, with `CATENAE_ROOT` naming a checkout of catenae at the commit its `catenae.pin` names (the
+sketch's `README.md`).
 Where it says CP or C9, read that the analyzer contract's mend alone was catenae's, which is done,
 and that C9 does not wait for the detector. Y11's addition to CAT-STAGE-027's list (section 11.1)
 is not made in catenae. Y2 held wherever the code was to be written, until Y14.

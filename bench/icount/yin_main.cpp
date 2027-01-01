@@ -27,7 +27,7 @@
 //                                       that format, exactly: convert<q31, float, 1> at the chain's
 //                                       head where sanitize<float, 1> stands, and the same results
 //
-// The noise is the generator of the design's counted workload (docs/sketches/yin/yin_main.cpp), a
+// The noise is the generator of the design's counted workload, its sketch's (bench/README.md), a
 // linear congruential step whose top 24 bits are a sample within half of full scale, and where it
 // comes again its seed is set anew. The first 240 calls fill the window and its lags, 669 frames of
 // the detector's; each of the last 160, sixteen hops, stands between tools/probe/call_marker.h's
