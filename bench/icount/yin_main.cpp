@@ -1,6 +1,6 @@
 /// @file yin_main.cpp
 /// @brief The pitch detector's rows: the detector alone in noise and on a tone, the chain by 4 that
-/// stands ahead of it, and that chain's worst call, in instructions.
+/// stands ahead of it, and that chain's worst call, in float and from q31 samples, in instructions.
 //
 // Copyright 2026 Timothy Place
 //
@@ -23,6 +23,9 @@
 //                                       frames, 299 of the detector's input, which it reads as a
 //                                       period of 299 frames after many dips: the worst single call
 //                                       of the last 160 (QEMU keys only, catenae's scripts/icount.py)
+//   catinuum_icount_callmax_pitch_q31   4: row 3 for a host whose samples are q31, the same noise in
+//                                       that format, exactly: convert<q31, float, 1> at the chain's
+//                                       head where sanitize<float, 1> stands, and the same results
 //
 // The noise is the generator of the design's counted workload (docs/sketches/yin/yin_main.cpp), a
 // linear congruential step whose top 24 bits are a sample within half of full scale, and where it
@@ -46,13 +49,16 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <type_traits>
 
 #include "call_marker.h"
 #include "catenae/biquad.h"
 #include "catenae/chain.h"
 #include "catenae/compiler.h"
+#include "catenae/convert.h"
 #include "catenae/iir_cascade.h"
 #include "catenae/profile.h"
+#include "catenae/sample_format.h"
 #include "catenae/sanitize.h"
 #include "catenae/span.h"
 #include "catenae/tap.h"
@@ -63,8 +69,8 @@
 #define CATINUUM_YIN_ROW 0
 #endif
 
-#if CATINUUM_YIN_ROW < 0 || CATINUUM_YIN_ROW > 3
-#error "CATINUUM_YIN_ROW: 0 to 3"
+#if CATINUUM_YIN_ROW < 0 || CATINUUM_YIN_ROW > 4
+#error "CATINUUM_YIN_ROW: 0 to 4"
 #endif
 
 extern "C" std::uint64_t catenae_host_counted() noexcept;
@@ -89,13 +95,20 @@ namespace {
     constexpr int           k_calls   = 400;                ///< from rest
     constexpr int           k_counted = 160;                ///< the last of them, between markers
     constexpr std::uint32_t k_results = k_calls * 12 / 120; ///< a result every 120 of the detector's frames
-    constexpr std::uint32_t k_again   = CATINUUM_YIN_ROW == 3 ? 1196 : 0; ///< the frames the noise comes again after
+    constexpr std::uint32_t k_again   = CATINUUM_YIN_ROW >= 3 ? 1196 : 0; ///< the frames the noise comes again after
     constexpr float         k_step    = 11.0f / 600.0f;                   ///< the sawtooth's cycles a frame
 
-    using buffer = std::array<float, k_call>;
+#if CATINUUM_YIN_ROW == 4
+    using sample = std::int32_t; ///< a q31 host's, and what its chain begins with
+    using head   = catenae::convert<catenae::q31, float, 1>;
+#else
+    using sample = float;
+    using head   = catenae::sanitize<float, 1>;
+#endif
+    using buffer = std::array<sample, k_call>;
 
 #if CATINUUM_YIN_ROW >= 2
-    constexpr auto k_path = catenae::sanitize<float, 1>{} | catenae::iir_down_by<float, 1, 4, catenae::economy>{}
+    constexpr auto k_path = head{} | catenae::iir_down_by<float, 1, 4, catenae::economy>{}
                             | catenae::butterworth<float, 1, 2>{example::low_pass_at_0_2} | catenae::tap{k_detector};
     using path_t = decltype(k_path);
 
@@ -117,10 +130,11 @@ namespace {
     };
 
 
-    /// The next call's frames.
-    void fill(source& from, buffer& in) noexcept {
+    /// The next call's frames. A template, so that a row compiles no conversion of another's.
+    template <typename Sample>
+    void fill(source& from, std::array<Sample, k_call>& in) noexcept {
         constexpr std::uint32_t every = k_again != 0 ? k_again : 1;
-        for (float& frame : in) {
+        for (Sample& frame : in) {
             if constexpr (k_tone) {
                 frame = 0.5f * (from.phase - 0.5f);
                 from.phase += k_step;
@@ -130,7 +144,12 @@ namespace {
                 from.seed = k_again != 0 && from.given % every == 0 ? 1u : from.seed;
                 ++from.given;
                 from.seed = from.seed * 1664525u + 1013904223u;
-                frame     = 0.5f * (static_cast<float>(from.seed >> 8u) / 8388608.0f - 1.0f);
+                if constexpr (std::is_same<Sample, float>::value) {
+                    frame = 0.5f * (static_cast<float>(from.seed >> 8u) / 8388608.0f - 1.0f);
+                }
+                else {
+                    frame = (static_cast<Sample>(from.seed >> 8u) - 8388608) * 128; // the same value, exactly
+                }
             }
         }
     }
@@ -161,7 +180,7 @@ namespace {
     bool as_said(const catinuum::yin_result<float>& read, bool settled) noexcept {
 #if CATINUUM_YIN_ROW == 1
         return !settled || (read.period > 54.3f && read.period < 54.7f);
-#elif CATINUUM_YIN_ROW == 3
+#elif CATINUUM_YIN_ROW >= 3
         return !settled || (read.period > 298.95f && read.period < 299.05f);
 #else
         static_cast<void>(settled);

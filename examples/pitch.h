@@ -1,8 +1,8 @@
 /// @file pitch.h
 /// @brief A pitch detector behind the chain that makes a host's rate its own: samples that are not
 /// finite taken out, the rate brought near 12 kHz, a low-pass, then a level meter and the detector,
-/// each a tap; the chain at its five factors, the factor a rate takes, and a period as hertz
-/// (guide: Pitch).
+/// each a tap; the chain at its five factors, the same for a host whose samples are fixed point, the
+/// factor a rate takes, and a period as hertz (guide: Pitch).
 //
 // Copyright 2026 Timothy Place
 //
@@ -19,11 +19,13 @@
 
 #include "catenae/biquad.h"
 #include "catenae/chain.h"
+#include "catenae/convert.h"
 #include "catenae/frequency.h"
 #include "catenae/iir_cascade.h"
 #include "catenae/profile.h"
 #include "catenae/ratio.h"
 #include "catenae/rms_meter.h"
+#include "catenae/sample_format.h"
 #include "catenae/sanitize.h"
 #include "catenae/tap.h"
 #include "catinuum/yin.h"
@@ -67,6 +69,22 @@ namespace example {
     // the same frames.
     static_assert(level_t::hop_frames == detector_t::hop_frames && level_t::window_frames == detector_t::window_frames);
     // ANCHOR_END: chain
+
+    // ANCHOR: fixed
+    /// The chain for a host whose samples are fixed point, `S` its format: q15, q31 or q4_27. The
+    /// detector is float's, and nothing after the first stage goes back to the host's audio, so the
+    /// samples are made float once, at the head. `convert` stands where `sanitize` did: a fixed-point
+    /// sample is always finite.
+    template <typename S, std::size_t Factor>
+    inline constexpr auto fixed_pitch_by =
+        catenae::convert<S, float, 1>{} | catenae::iir_down_by<float, 1, Factor, catenae::economy>{}
+        | catenae::butterworth<float, 1, 2>{low_pass_at_0_2} | catenae::tap{level_t{}} | catenae::tap{detector};
+    // ANCHOR_END: fixed
+
+    template <typename S, std::size_t Factor>
+    using fixed_pitch_by_t = decltype(fixed_pitch_by<S, Factor>);
+
+    static_assert(fixed_pitch_by_t<catenae::q31, 4>::rate_ratio == catenae::ratio{1, 4});
 
     // ANCHOR: rate
     /// The factor of the chain a host picks when it learns its rate, in hertz: the one that leaves

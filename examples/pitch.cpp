@@ -2,8 +2,8 @@
 /// @brief A host that learns its rate where it runs and picks pitch.h's chain for it: at five
 /// rates, one a factor, a sung-like tone of 220 Hz, then white noise, then silence, in callbacks of
 /// 48 frames; where the detector has a new result the host reads it and the level beside it, and
-/// prints the period as hertz. Before them, what one would write first, over the same tone at 48 kHz:
-/// the lag where a window's difference function is least (guide: Pitch).
+/// prints the period as hertz; and the tone again as a host whose samples are q31 has it. Before them, what one would
+/// write first, over the same tone at 48 kHz: the lag where a window's difference function is least (guide: Pitch).
 //
 // Copyright 2026 Timothy Place
 
@@ -17,6 +17,8 @@
 #include <limits>
 
 #include "catenae/compiler.h"
+#include "catenae/convert.h"
+#include "catenae/sample_format.h"
 #include "flush_to_zero.h"
 
 namespace {
@@ -342,6 +344,47 @@ namespace {
         return ok && judged >= k_least_judged && shortest == 12 && longest == 150;
     }
 
+
+    // ANCHOR: q31
+    /// A host whose samples are q31, at 48 kHz: a buffer of them goes to the chain as it is.
+    using q31_chain  = example::fixed_pitch_by_t<catenae::q31, 4>;
+    using q31_buffer = std::array<std::int32_t, k_callback>;
+    CATENAE_CONSTINIT catenae::memory_of<q31_chain> s_q31_memory{};
+
+
+    /// One callback, and what the detector then holds.
+    catinuum::yin_result<float> q31_callback(const q31_buffer& in) noexcept {
+        const auto&                       chain = example::fixed_pitch_by<catenae::q31, 4>;
+        std::array<float, k_callback / 4> decimated{};
+        static_cast<void>(chain.process(s_q31_memory, in, decimated));
+        const auto& pitch = q31_chain::stage_state<example::detector_t>(s_q31_memory.state);
+        return catenae::stage<example::detector_t>(chain).result(pitch)[0];
+    }
+
+    // ANCHOR_END: q31
+
+
+    /// The tone as q31 samples for a fifth of a second: whether the last result is its pitch.
+    bool listen_q31() noexcept {
+        constexpr float             rate = 48000.0f;
+        source                      from = source_at(rate);
+        buffer                      in{};
+        q31_buffer                  samples{};
+        catinuum::yin_result<float> last{};
+        example::fixed_pitch_by<catenae::q31, 4>.reset(s_q31_memory.state);
+        for (std::size_t call = 0; call < 200; ++call) {
+            fill(from, 0, in);
+            for (std::size_t frame = 0; frame < in.size(); ++frame) {
+                samples[frame] = catenae::convert<float, catenae::q31, 1>::value(in[frame]);
+            }
+            last = q31_callback(samples);
+        }
+        const float pitch = example::hertz(last.period, rate, 4);
+        std::printf("q31 samples at 48000 Hz, by 4: a tone of 220 Hz %.2f Hz, aperiodicity %.3f\n",
+                    static_cast<double>(pitch), static_cast<double>(last.aperiodicity));
+        return pitch > k_pitch - 0.1f && pitch < k_pitch + 0.1f;
+    }
+
 } // namespace
 
 
@@ -356,6 +399,7 @@ int main() {
     // A rate that none of the five chains serves: the host is told, and runs nothing.
     ok = !listen(16000) && ok;
     ok = redesigned() && ok;
+    ok = listen_q31() && ok;
     std::printf("CATENAE_EXAMPLE_DONE ok=%d\n", ok ? 1 : 0);
     return ok ? 0 : 1;
 }
